@@ -1,39 +1,72 @@
-# 东南亚 TikTok Shop 定价计算器
+# TikTok Shop Calc · 东南亚定价计算器
 
-输入采购成本、物流成本（人民币）和目标利润率，自动反推泰国、越南、菲律宾、马来西亚、新加坡 5 个市场的建议零售价，并列出佣金、平台费、税费明细。
+输入采购/物流成本（人民币）和目标利润率，反推泰国、越南、菲律宾、马来西亚、新加坡、印尼的建议零售价；支持多国对比、倒推利润、ROI、批量计算。
+
+**静态预渲染多页站**：构建后每个语言 × 工具页都是独立 HTML，方便搜索引擎和 AI 抓取。交互仍由前端 JS 接管。
+
+## 语言
+
+`zh` 中文 · `en` English · `th` ไทย · `vi` Tiếng Việt · `fil` Filipino · `ms` Bahasa Melayu · `id` Bahasa Indonesia
+
+首页即总计算器：`/zh`、`/en`、`/th` …
 
 ## 本地运行
 
-需要 Node.js 18 及以上版本和 pnpm。
+需要 Node.js 18+ 和 pnpm。
 
 ```bash
-pnpm install     # 第一次运行前安装依赖
-pnpm dev         # 启动开发服务器，浏览器打开 http://localhost:3000
-pnpm check       # TypeScript 类型检查
-pnpm build       # 打包到 dist/public（用于部署）
+pnpm install
+pnpm dev      # http://127.0.0.1:3000 → /zh
+pnpm check
+pnpm build    # 生成 sitemap → Vite 打包 → Playwright 预渲染 84 页
+pnpm preview  # 预览 dist/public
 ```
 
-## 项目结构
+预渲染会调用本机 Google Chrome（`channel: "chrome"`），无需再下 Chromium。
+
+## 主要路由
+
+| 路径 | 功能 |
+| --- | --- |
+| `/:lang` | 东南亚总计算器（首页） |
+| `/:lang/sea-calculator` | 同上（兼容旧链接） |
+| `/:lang/th-calculator` 等 | 单国计算器（th/vn/ph/my/sg/id） |
+| `/:lang/multi-country` | 多国利润对比 |
+| `/:lang/profit-reverse` | 已知售价倒推利润 |
+| `/:lang/roi-analysis` | 保本 ROAS / 广告预算 |
+| `/:lang/batch-calculator` | 批量计算 + CSV 导出 |
+
+当前共 **7 语言 × 12 页 = 84** 个静态 URL（见 `sitemap.xml`）。
+
+## 以后加国家 / 语言
+
+只改一处表，路由、sitemap、预渲染会一起变：
+
+1. 国家：`client/src/lib/siteMap.ts` 的 `MARKET_SLUGS` + `countryConfig.ts`
+2. 语言：`siteMap.ts` 的 `LANGS` + `messages.ts` 文案
+3. 同步改 `scripts/site-routes.mjs`（构建脚本用的同款表）
+
+目标架构已按「TikTok Shop 全国家计算器」预留，不必再改路由框架。
+
+## 关键文件
 
 | 文件 | 作用 |
 | --- | --- |
-| `client/src/lib/countryConfig.ts` | **各国费率、汇率、税率（平台调价时只改这里）** |
-| `client/src/lib/pricing.ts` | 定价计算逻辑（根据目标利润反推售价） |
-| `client/src/pages/Home.tsx` | 页面 |
-| `country_fees_detailed.md` | 各国费率的文字说明与来源 |
-| `UPDATE_MECHANISM.md` | 费率数据的定期更新方案 |
-| `wrangler.jsonc` | Cloudflare 部署配置 |
+| `client/src/lib/siteMap.ts` | 语言 / 市场 / 全站路径表 |
+| `client/src/lib/messages.ts` | 七语文案 |
+| `client/src/lib/countryConfig.ts` | 各国费率、汇率 |
+| `client/src/lib/pricing.ts` | 定价 / 倒推 / ROI |
+| `scripts/prerender.mjs` | 构建后预渲染 |
+| `scripts/generate-sitemap.mjs` | 生成 sitemap |
+| `client/public/sitemap.xml` | 搜索引擎站点地图 |
 
-## 如何更新费率
+## 设计
 
-1. 打开 `client/src/lib/countryConfig.ts`，找到对应国家。
-2. 修改费率（小数形式，`0.0321` = 3.21%）、固定费用（本地货币）或汇率。
-3. 新增的按比例收费的费用加到 `percentFees`，每单固定费用加到 `fixedFees`，计算和页面会自动显示，不用改其他代码。
-4. 更新该国的 `lastUpdated`、`notes`，以及文件里的 `DATA_VERSION_LABEL`。
-5. 运行 `pnpm check && pnpm build` 确认没有报错。
+视觉方向：**Ledger Teal**（墨色文字 + 冷灰底 + 青绿主色 + 柠檬点缀）。字体：Sora / Manrope / IBM Plex Mono。
 
 ## 数据说明
 
-- 当前数据核对日期：2026-10-28，按**普通店（Marketplace）**费率。
-- 佣金按类目差异很大，页面上的默认值只是常见类目参考，请按卖家后台实际类目佣金填写。
-- 汇率为央行参考中间价，实际结算以平台和银行为准。
+- 核对日期见各国 `lastUpdated`（当前约 2026-10-28）
+- 默认按普通店（Marketplace）；佣金可手动改
+- 印尼含动态佣金估算，Mall 专属支付费未计入
+- 实际结算以 TikTok Shop 卖家后台为准

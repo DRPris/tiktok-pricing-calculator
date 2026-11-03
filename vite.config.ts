@@ -5,6 +5,8 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // 预渲染后是多页静态站；用 mpa 避免 /zh 被错误回退到根 index.html
+  appType: "mpa",
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "client", "src"),
@@ -24,5 +26,9 @@ export default defineConfig({
       strict: true,
       deny: ["**/.*"],
     },
+  },
+  preview: {
+    port: 4173,
+    strictPort: false,
   },
 });

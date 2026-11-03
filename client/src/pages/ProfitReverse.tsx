@@ -1,0 +1,162 @@
+import { CurrencyDisplay } from "@/components/CurrencyDisplay";
+import { SiteShell } from "@/components/layout/SiteShell";
+import { PageMeta } from "@/components/seo/PageMeta";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toSafeNumber } from "@/hooks/useCalculatorState";
+import { COUNTRIES, COUNTRY_LIST, getDefaultCommissionRate, type Category } from "@/lib/countryConfig";
+import { useI18n } from "@/lib/i18n";
+import { evaluatePricing, type TaxMode } from "@/lib/pricing";
+import { reversePath } from "@/lib/routes";
+import { useMemo, useState } from "react";
+
+export default function ProfitReverse() {
+  const { lang, t } = useI18n();
+  const [countryCode, setCountryCode] = useState("TH");
+  const [retailPrice, setRetailPrice] = useState(300);
+  const [purchaseCostCNY, setPurchaseCostCNY] = useState(20);
+  const [logisticsCostCNY, setLogisticsCostCNY] = useState(5.5);
+  const [category, setCategory] = useState<Category>("other");
+  const [creatorCommissionRate, setCreatorCommissionRate] = useState(0.08);
+  const [adSpendRate, setAdSpendRate] = useState(0.1);
+  const [returnRate, setReturnRate] = useState(0.05);
+  const [dutyRate, setDutyRate] = useState(0.3);
+  const [taxMode, setTaxMode] = useState<TaxMode>("crossborder");
+
+  const c = COUNTRIES[countryCode];
+  const result = useMemo(
+    () =>
+      evaluatePricing({
+        countryCode,
+        retailPrice,
+        purchaseCost: purchaseCostCNY / c.exchangeRateToCNY,
+        logisticsCost: logisticsCostCNY / c.exchangeRateToCNY,
+        category,
+        commissionRate: getDefaultCommissionRate(c, category, true),
+        dutyRate,
+        targetProfitRate: 0,
+        platformSubsidy: 0,
+        sellerDiscount: 0,
+        isBXP: true,
+        applyFixedFeeWaiver: false,
+        taxMode,
+        returnRate,
+        creatorCommissionRate,
+        adSpendRate,
+      }),
+    [countryCode, retailPrice, purchaseCostCNY, logisticsCostCNY, category, creatorCommissionRate, adSpendRate, returnRate, dutyRate, taxMode, c]
+  );
+
+  return (
+    <SiteShell showPrint>
+      <PageMeta title={t("reverse.title")} description={t("reverse.sub")} path={reversePath(lang)} lang={lang} />
+      <div className="container py-8 grid lg:grid-cols-2 gap-6">
+        <div className="space-y-4">
+          <h1 className="font-display text-3xl font-semibold">{t("reverse.title")}</h1>
+          <p className="text-muted-foreground">{t("reverse.sub")}</p>
+          <Card>
+            <CardContent className="pt-6 space-y-4">
+              <Field label={t("form.market")}>
+                <Select value={countryCode} onValueChange={setCountryCode}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {COUNTRY_LIST.map((country) => (
+                      <SelectItem key={country.code} value={country.code}>
+                        {lang === "zh" ? country.nameCN : country.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label={t("reverse.price")}>
+                <Input type="number" value={retailPrice} onChange={(e) => setRetailPrice(toSafeNumber(e.target.value))} />
+              </Field>
+              <Field label={t("form.purchase")}>
+                <Input type="number" value={purchaseCostCNY} onChange={(e) => setPurchaseCostCNY(toSafeNumber(e.target.value))} />
+              </Field>
+              <Field label={t("form.logistics")}>
+                <Input type="number" value={logisticsCostCNY} onChange={(e) => setLogisticsCostCNY(toSafeNumber(e.target.value))} />
+              </Field>
+              <Field label={t("form.category")}>
+                <Select value={category} onValueChange={(v) => setCategory(v as Category)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="electronics">{t("form.electronics")}</SelectItem>
+                    <SelectItem value="other">{t("form.other")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label={t("form.creator")}>
+                <Input type="number" value={Math.round(creatorCommissionRate * 10000) / 100} onChange={(e) => setCreatorCommissionRate(toSafeNumber(e.target.value) / 100)} />
+              </Field>
+              <Field label={t("form.ads")}>
+                <Input type="number" value={Math.round(adSpendRate * 10000) / 100} onChange={(e) => setAdSpendRate(toSafeNumber(e.target.value) / 100)} />
+              </Field>
+              <Field label={t("form.return")}>
+                <Input type="number" value={Math.round(returnRate * 10000) / 100} onChange={(e) => setReturnRate(toSafeNumber(e.target.value) / 100)} />
+              </Field>
+              <Field label={t("form.duty")}>
+                <Input type="number" value={Math.round(dutyRate * 10000) / 100} onChange={(e) => setDutyRate(toSafeNumber(e.target.value) / 100)} />
+              </Field>
+              <Field label={t("form.taxMode")}>
+                <Select value={taxMode} onValueChange={(v) => setTaxMode(v as TaxMode)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="crossborder">{t("form.crossborder")}</SelectItem>
+                    <SelectItem value="local">{t("form.local")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card className="h-fit">
+          <CardHeader>
+            <CardTitle>{t("result.title")}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {result ? (
+              <>
+                <Row label={t("result.profit")}>
+                  <CurrencyDisplay amount={result.revenue.actualProfit} currencySymbol={c.currencySymbol} exchangeRateToCNY={c.exchangeRateToCNY} size="xl" className="text-primary" />
+                </Row>
+                <Row label={t("result.margin")}>
+                  <span className="font-mono-num text-2xl font-semibold">{(result.revenue.profitRate * 100).toFixed(2)}%</span>
+                </Row>
+                <Row label={t("result.adjusted")}>
+                  <CurrencyDisplay amount={result.returnLoss.adjustedProfit} currencySymbol={c.currencySymbol} exchangeRateToCNY={c.exchangeRateToCNY} size="lg" />
+                </Row>
+                <Row label={lang === "zh" ? "平台+营销费用" : "Fees + marketing"}>
+                  <CurrencyDisplay amount={result.platformFees.totalFees} currencySymbol={c.currencySymbol} exchangeRateToCNY={c.exchangeRateToCNY} size="md" />
+                </Row>
+              </>
+            ) : (
+              <p className="text-destructive">{t("result.impossible")}</p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </SiteShell>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-2">
+      <Label>{label}</Label>
+      {children}
+    </div>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="text-sm text-muted-foreground">{label}</span>
+      {children}
+    </div>
+  );
+}

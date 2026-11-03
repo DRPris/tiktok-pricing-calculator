@@ -8,6 +8,9 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -42,81 +45,51 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/*
+  视觉方向：Ledger Teal
+  - 墨色文字 + 冷灰底 + 青绿主色 + 柠檬点缀数字
+  - 刻意避开：紫渐变、奶油底+陶土、Inter、大面积暗色
+*/
 :root {
-  --primary: oklch(0.45 0.15 264);
-  --primary-foreground: oklch(0.98 0.01 264);
-  --sidebar-primary: oklch(0.50 0.15 264);
-  --sidebar-primary-foreground: oklch(0.98 0.01 264);
-  --chart-1: oklch(0.65 0.20 45);
-  --chart-2: oklch(0.55 0.25 15);
-  --chart-3: oklch(0.50 0.15 264);
-  --chart-4: oklch(0.60 0.18 280);
-  --chart-5: oklch(0.70 0.12 150);
-  --radius: 0.75rem;
-  --background: oklch(0.98 0.005 264);
-  --foreground: oklch(0.20 0.02 264);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.20 0.02 264);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.20 0.02 264);
-  --secondary: oklch(0.94 0.01 264);
-  --secondary-foreground: oklch(0.30 0.02 264);
-  --muted: oklch(0.96 0.005 264);
-  --muted-foreground: oklch(0.50 0.02 264);
-  --accent: oklch(0.70 0.20 45);
-  --accent-foreground: oklch(0.98 0.01 45);
-  --destructive: oklch(0.55 0.25 15);
-  --destructive-foreground: oklch(0.98 0.01 15);
-  --border: oklch(0.90 0.01 264);
-  --input: oklch(0.95 0.005 264);
-  --ring: oklch(0.45 0.15 264);
-  --sidebar: oklch(1 0 0);
-  --sidebar-foreground: oklch(0.20 0.02 264);
-  --sidebar-accent: oklch(0.96 0.005 264);
-  --sidebar-accent-foreground: oklch(0.20 0.02 264);
-  --sidebar-border: oklch(0.90 0.01 264);
-  --sidebar-ring: oklch(0.45 0.15 264);
-}
-
-.dark {
-  --primary: var(--color-blue-700);
-  --primary-foreground: var(--color-blue-50);
-  --sidebar-primary: var(--color-blue-500);
-  --sidebar-primary-foreground: var(--color-blue-50);
-  --background: oklch(0.141 0.005 285.823);
-  --foreground: oklch(0.85 0.005 65);
-  --card: oklch(0.21 0.006 285.885);
-  --card-foreground: oklch(0.85 0.005 65);
-  --popover: oklch(0.21 0.006 285.885);
-  --popover-foreground: oklch(0.85 0.005 65);
-  --secondary: oklch(0.24 0.006 286.033);
-  --secondary-foreground: oklch(0.7 0.005 65);
-  --muted: oklch(0.274 0.006 286.033);
-  --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground:  oklch(0.92 0.005 65);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.488 0.243 264.376);
-  --chart-1: var(--color-blue-300);
-  --chart-2: var(--color-blue-500);
-  --chart-3: var(--color-blue-600);
-  --chart-4: var(--color-blue-700);
-  --chart-5: var(--color-blue-800);
-  --sidebar: oklch(0.21 0.006 285.885);
-  --sidebar-foreground: oklch(0.85 0.005 65);
-  --sidebar-accent: oklch(0.274 0.006 286.033);
-  --sidebar-accent-foreground:  oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.488 0.243 264.376);
+  --radius: 0.5rem;
+  --background: #eef2f0;
+  --foreground: #10231f;
+  --card: #f7faf8;
+  --card-foreground: #10231f;
+  --popover: #f7faf8;
+  --popover-foreground: #10231f;
+  --primary: #0f6b5c;
+  --primary-foreground: #f4fff9;
+  --secondary: #d7e4df;
+  --secondary-foreground: #17352e;
+  --muted: #e2ebe7;
+  --muted-foreground: #51665f;
+  --accent: #c8f06a;
+  --accent-foreground: #17320f;
+  --destructive: #b42318;
+  --destructive-foreground: #fff7f6;
+  --border: #c9d8d2;
+  --input: #dce7e2;
+  --ring: #0f6b5c;
+  --chart-1: #0f6b5c;
+  --chart-2: #c8f06a;
+  --chart-3: #1d4e89;
+  --chart-4: #b45309;
+  --chart-5: #7c3aed;
+  --sidebar: #f7faf8;
+  --sidebar-foreground: #10231f;
+  --sidebar-primary: #0f6b5c;
+  --sidebar-primary-foreground: #f4fff9;
+  --sidebar-accent: #e2ebe7;
+  --sidebar-accent-foreground: #10231f;
+  --sidebar-border: #c9d8d2;
+  --sidebar-ring: #0f6b5c;
 }
 
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(16px);
   }
   to {
     opacity: 1;
@@ -124,8 +97,59 @@
   }
 }
 
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes grid-drift {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 48px 48px;
+  }
+}
+
 .animate-fade-up {
-  animation: fade-up 0.6s ease-out forwards;
+  animation: fade-up 0.55s ease-out both;
+}
+
+.animate-rise-in {
+  animation: rise-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.site-atmosphere {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 10% -10%, rgba(15, 107, 92, 0.16), transparent 55%),
+    radial-gradient(ellipse 60% 40% at 90% 0%, rgba(200, 240, 106, 0.22), transparent 50%),
+    linear-gradient(rgba(16, 35, 31, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(16, 35, 31, 0.035) 1px, transparent 1px);
+  background-size: auto, auto, 48px 48px, 48px 48px;
+  animation: grid-drift 40s linear infinite;
+}
+
+.hero-panel {
+  background:
+    linear-gradient(135deg, rgba(15, 107, 92, 0.92), rgba(16, 35, 31, 0.88)),
+    radial-gradient(circle at 80% 20%, rgba(200, 240, 106, 0.35), transparent 45%);
+  color: #f4fff9;
 }
 
 @layer base {
@@ -133,60 +157,23 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-sans);
   }
-  button:not(:disabled),
-  [role="button"]:not([aria-disabled="true"]),
-  [type="button"]:not(:disabled),
-  [type="submit"]:not(:disabled),
-  [type="reset"]:not(:disabled),
-  a[href],
-  select:not(:disabled),
-  input[type="checkbox"]:not(:disabled),
-  input[type="radio"]:not(:disabled) {
-    @apply cursor-pointer;
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
   }
 }
 
-@layer components {
-  /**
-   * Custom container utility that centers content and adds responsive padding.
-   *
-   * This overrides Tailwind's default container behavior to:
-   * - Auto-center content (mx-auto)
-   * - Add responsive horizontal padding
-   * - Set max-width for large screens
-   *
-   * Usage: <div className="container">...</div>
-   *
-   * For custom widths, use max-w-* utilities directly:
-   * <div className="max-w-6xl mx-auto px-4">...</div>
-   */
-  .container {
-    width: 100%;
-    margin-left: auto;
-    margin-right: auto;
-    padding-left: 1rem; /* 16px - mobile padding */
-    padding-right: 1rem;
+@media print {
+  .no-print {
+    display: none !important;
   }
-
-  .flex {
-    min-height: 0;
-    min-width: 0;
-  }
-
-  @media (min-width: 640px) {
-    .container {
-      padding-left: 1.5rem; /* 24px - tablet padding */
-      padding-right: 1.5rem;
-    }
-  }
-
-  @media (min-width: 1024px) {
-    .container {
-      padding-left: 2rem; /* 32px - desktop padding */
-      padding-right: 2rem;
-      max-width: 1280px; /* Standard content width */
-    }
+  .site-atmosphere {
+    background: white;
+    animation: none;
   }
 }

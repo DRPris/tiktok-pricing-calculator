@@ -337,6 +337,52 @@ export const COUNTRIES: Record<string, CountryConfig> = {
     ],
     lastUpdated: "2026-10-28",
   },
+
+  ID: {
+    code: "ID",
+    name: "Indonesia",
+    nameCN: "印尼",
+    currency: "IDR",
+    currencySymbol: "Rp",
+    // 约 1 IDR ≈ 0.000444 CNY（2026-10 参考）
+    exchangeRateToCNY: 0.000444,
+    commission: {
+      // 普通店约 2.5%–10%；电子偏低、服饰/美妆偏高
+      default: { electronics: 0.04, other: 0.09 },
+      rangeNote: "普通店约 2.5%–10%：电子多在 3%–4%，服饰美妆多在 7%–10%（含税）",
+    },
+    // 印尼无单独百分比交易手续费；订单处理费按固定费用计
+    transactionFee: { rate: 0, includesPlatformDiscount: false },
+    percentFees: [
+      {
+        key: "dynamicCommission",
+        label: "动态佣金",
+        // 2026-05-18 起 3%–8%，每件封顶 Rp650,000；默认取中间偏高偏保守
+        rate: { electronics: 0.03, other: 0.06 },
+        capPerItem: 650000,
+      },
+    ],
+    fixedFees: [{ key: "orderProcessing", label: "订单处理费", amount: 1250 }],
+    hasBXP: false,
+    vatRate: 0.11,
+    vatName: "PPN",
+    dutyRateRange: [0, 0.3],
+    newSellerBenefit: "平台佣金减免计划以卖家后台为准（2026-05-18 起有 Commission Savings）",
+    specialFeatures: [
+      "另有动态佣金 3%–8%，每件封顶 Rp650,000",
+      "订单处理费 Rp1,250/单；物流服务费、失败配送费未计入",
+      "Mall 另有支付手续费 1.8%（上限 Rp50,000），本工具按普通店估算",
+    ],
+    notes: [
+      "2026-05-18 起调整动态佣金封顶至 Rp650,000/件",
+      "预售商品另收 3% 服务费（本工具未计入）",
+      "印尼费率结构复杂，请务必对照卖家后台类目表填写佣金",
+    ],
+    officialDocs: [
+      { label: "平台佣金", url: "https://seller-id.tokopedia.com/university/essay?knowledge_id=5411650459305729&lang=en" },
+    ],
+    lastUpdated: "2026-10-28",
+  },
 };
 
 export const COUNTRY_LIST = Object.values(COUNTRIES);

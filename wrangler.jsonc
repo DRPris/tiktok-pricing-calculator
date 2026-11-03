@@ -2,6 +2,19 @@
   "name": "tiktok-pricing-calculator",
   "compatibility_date": "2026-01-18",
   "assets": {
-    "directory": "./dist/public"
+    // 预渲染产物目录：里面是 zh/index.html、zh/th-calculator/index.html 这样的结构
+    "directory": "./dist/public",
+
+    // 规范 URL 不带尾斜杠，和 sitemap.xml、PageMeta 里的 canonical 保持一致。
+    // 不设这一项的话默认是 auto-trailing-slash，folder/index.html 会以
+    // "/zh/" 的形式提供，于是 sitemap 里每条 "/zh" 都要先 307 跳一次，
+    // 而且 Google 会把 /zh 和 /zh/ 当成两个页面（老站 GA4 里就是这么被拆成两条记录的）。
+    "html_handling": "drop-trailing-slash",
+
+    // 没有匹配到静态文件时回落到首页，交给前端路由处理。
+    // 这是 App.tsx 里那批老链接跳转（/comparison、/reverse、/batch、/vn、
+    // /th/calculator 等）能继续生效的前提——它们在老站有真实流量。
+    // 代价是真正不存在的路径会返回 200 而不是 404（软 404）。
+    "not_found_handling": "single-page-application"
   }
 }
