@@ -5,9 +5,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { COUNTRIES, COUNTRY_LIST, getDefaultCommissionRate, type Category } from "@/lib/countryConfig";
+import { COUNTRIES, COUNTRY_LIST, getDefaultCommissionRate, getDefaultDutyRate, type Category } from "@/lib/countryConfig";
+import { marketName } from "@/lib/countryCopy";
 import { useI18n } from "@/lib/i18n";
 import { calculatePricing, type TaxMode } from "@/lib/pricing";
+import { fill } from "@/lib/resultFeedback";
 import { batchPath } from "@/lib/routes";
 import { Download } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -46,13 +48,14 @@ export default function BatchCalculator() {
         if (![purchase, logistics, marginPct].every((n) => Number.isFinite(n) && n >= 0)) {
           return { line: idx + 1, purchase: 0, logistics: 0, margin: 0, ok: false, error: "invalid" };
         }
+        // 批量页简化假设：政策默认关税、退货 5%、BXP 开、达人/广告 0（细调请用单国页）
         const result = calculatePricing({
           countryCode,
           purchaseCost: purchase / c.exchangeRateToCNY,
           logisticsCost: logistics / c.exchangeRateToCNY,
           category,
           commissionRate: getDefaultCommissionRate(c, category, true),
-          dutyRate: 0.3,
+          dutyRate: getDefaultDutyRate(c),
           targetProfitRate: marginPct / 100,
           platformSubsidy: 0,
           sellerDiscount: 0,
@@ -110,6 +113,9 @@ export default function BatchCalculator() {
         <div>
           <h1 className="font-display text-3xl font-semibold">{t("batch.title")}</h1>
           <p className="text-muted-foreground mt-1">{t("batch.sub")}</p>
+          <p className="text-xs text-muted-foreground mt-2">
+            {fill(t("batch.assumptions"), { duty: (getDefaultDutyRate(c) * 100).toFixed(0) })}
+          </p>
         </div>
 
         <Card>
@@ -125,7 +131,7 @@ export default function BatchCalculator() {
                   <SelectContent>
                     {COUNTRY_LIST.map((country) => (
                       <SelectItem key={country.code} value={country.code}>
-                        {lang === "zh" ? country.nameCN : country.name}
+                        {marketName(country.code, lang, lang === "zh" ? country.nameCN : country.name)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -174,8 +180,8 @@ export default function BatchCalculator() {
               <thead>
                 <tr className="border-b bg-secondary/40">
                   <th className="p-3 text-left">#</th>
-                  <th className="p-3 text-right">¥ {lang === "zh" ? "采购" : "Purchase"}</th>
-                  <th className="p-3 text-right">¥ {lang === "zh" ? "物流" : "Logistics"}</th>
+                  <th className="p-3 text-right">¥ {t("batch.colPurchase")}</th>
+                  <th className="p-3 text-right">¥ {t("batch.colLogistics")}</th>
                   <th className="p-3 text-right">{t("form.profit")}</th>
                   <th className="p-3 text-right">{t("result.retail")}</th>
                   <th className="p-3 text-right">≈ ¥</th>

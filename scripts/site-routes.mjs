@@ -12,6 +12,18 @@ export const FEATURE_SUFFIXES = [
   "roi-analysis",
   "batch-calculator",
 ];
+
+/** 与 client/src/lib/siteMap.ts 的 BLOG_SLUGS 保持一致 */
+export const BLOG_SLUGS = [
+  "thailand-fee-change-april-2026",
+  "how-to-set-tiktok-shop-selling-price",
+  "marketplace-vs-mall-philippines",
+  "break-even-roas-for-beginner-sellers",
+  "restricted-products-guide-2026",
+  "crystal-silver-open-sale-2026",
+  "global-market-fees-2026",
+  "tiktok-shop-66-sale-guide",
+];
 export const SITE_ORIGIN = "https://tiktokshopcalc.one";
 
 export function getAllStaticPaths() {
@@ -23,6 +35,10 @@ export function getAllStaticPaths() {
     }
     for (const slug of MARKET_SLUGS) {
       paths.push(`/${lang}/${slug}-calculator`);
+    }
+    paths.push(`/${lang}/blog`);
+    for (const slug of BLOG_SLUGS) {
+      paths.push(`/${lang}/blog/${slug}`);
     }
   }
   return paths;

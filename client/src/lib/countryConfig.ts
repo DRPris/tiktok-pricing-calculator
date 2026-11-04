@@ -77,7 +77,16 @@ export interface CountryConfig {
 
   vatRate: number;
   vatName: string;
+  /**
+   * 进口关税率可用区间 [最低, 最高]（小数）。
+   * 实际税率按 HS 编码，这里只给粗范围提示。
+   */
   dutyRateRange: [number, number];
+  /**
+   * 页面默认关税率（按该国常见政策，不是区间中点）。
+   * 例：新加坡多数消费品免关税 → 0；其他跨境市场默认取区间上限做保守估算。
+   */
+  defaultDutyRate: number;
 
   newSellerBenefit?: string;
   specialFeatures?: string[];
@@ -120,6 +129,8 @@ export const COUNTRIES: Record<string, CountryConfig> = {
     vatRate: 0.07,
     vatName: "VAT",
     dutyRateRange: [0, 0.3],
+    // 跨境小包常见类目税率跨度大，默认按上限保守估算；用户应按 HS 改
+    defaultDutyRate: 0.3,
     newSellerBenefit: "入驻前 30 天免电商增长服务费（2026-07-16 后入驻的商家减免上限 1,000 泰铢）",
     specialFeatures: [
       "电商增长服务费每件封顶 199 泰铢",
@@ -160,6 +171,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
     vatRate: 0.1,
     vatName: "VAT",
     dutyRateRange: [0, 0.3],
+    defaultDutyRate: 0.3,
     newSellerBenefit: "新商家免佣政策以卖家后台任务为准",
     specialFeatures: [
       "交易手续费 6%，GMV Max 达标商家可降至 5%",
@@ -218,6 +230,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
     vatRate: 0.12,
     vatName: "VAT",
     dutyRateRange: [0, 0.3],
+    defaultDutyRate: 0.3,
     newSellerBenefit: "新卖家前 90 天免佣金，订单处理费全免",
     specialFeatures: [
       "运费服务费普通店 5.5%（Mall 5%），每件封顶 ₱100",
@@ -271,6 +284,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
     vatRate: 0.08,
     vatName: "SST",
     dutyRateRange: [0, 0.3],
+    defaultDutyRate: 0.3,
     newSellerBenefit: "新商家免佣政策以卖家后台为准",
     specialFeatures: [
       "BXP 卖家佣金更低，但每单另收 4.86% BXP 服务费（大促日 7.02%），每件封顶 RM54",
@@ -318,10 +332,12 @@ export const COUNTRIES: Record<string, CountryConfig> = {
     hasBXP: true,
     vatRate: 0.09,
     vatName: "GST",
+    // 新加坡多数消费品免关税；酒类/烟草等才征，区间上限约 5%
     dutyRateRange: [0, 0.05],
+    defaultDutyRate: 0,
     newSellerBenefit: "新商家免佣政策以卖家后台任务为准",
     specialFeatures: [
-      "大部分商品免关税",
+      "大部分商品免关税（本工具默认关税 0%）",
       "BXP 服务费按类目 3.27%–5.45%（本工具取 5.45%），大促日再加 1.09%",
     ],
     notes: [
@@ -367,6 +383,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
     vatRate: 0.11,
     vatName: "PPN",
     dutyRateRange: [0, 0.3],
+    defaultDutyRate: 0.3,
     newSellerBenefit: "平台佣金减免计划以卖家后台为准（2026-05-18 起有 Commission Savings）",
     specialFeatures: [
       "另有动态佣金 3%–8%，每件封顶 Rp650,000",
@@ -406,6 +423,15 @@ export function getDefaultCommissionRate(
     return config.commission.bxp[category];
   }
   return config.commission.default[category];
+}
+
+/**
+ * 获取某国默认进口关税率（按政策，不是随便填的统一 30%）
+ * @param config 国家配置，例如 COUNTRIES.SG → 0
+ * @returns 关税率小数
+ */
+export function getDefaultDutyRate(config: CountryConfig): number {
+  return config.defaultDutyRate;
 }
 
 /**

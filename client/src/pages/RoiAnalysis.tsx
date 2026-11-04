@@ -5,13 +5,20 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { toSafeNumber } from "@/hooks/useCalculatorState";
-import { COUNTRIES, COUNTRY_LIST, getDefaultCommissionRate, type Category } from "@/lib/countryConfig";
+import { COUNTRIES, COUNTRY_LIST, getDefaultCommissionRate, getDefaultDutyRate, type Category } from "@/lib/countryConfig";
+import { marketName } from "@/lib/countryCopy";
 import { useI18n } from "@/lib/i18n";
 import { analyzeRoi, type TaxMode } from "@/lib/pricing";
+import { fill } from "@/lib/resultFeedback";
 import { roiPath } from "@/lib/routes";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
+/**
+ * ROI / 保本 ROAS 分析
+ * 关税随国家切换重置为政策默认值
+ */
 export default function RoiAnalysis() {
   const { lang, t } = useI18n();
   const [countryCode, setCountryCode] = useState("TH");
@@ -22,10 +29,16 @@ export default function RoiAnalysis() {
   const [creatorCommissionRate, setCreatorCommissionRate] = useState(0.08);
   const [adSpendRate, setAdSpendRate] = useState(0.15);
   const [returnRate, setReturnRate] = useState(0.05);
-  const [dutyRate, setDutyRate] = useState(0.3);
+  const [dutyRate, setDutyRate] = useState(() => getDefaultDutyRate(COUNTRIES.TH));
   const [taxMode, setTaxMode] = useState<TaxMode>("crossborder");
+  const [isBXP, setIsBXP] = useState(true);
 
   const c = COUNTRIES[countryCode];
+
+  useEffect(() => {
+    setDutyRate(getDefaultDutyRate(c));
+  }, [countryCode, c]);
+
   const analysis = useMemo(
     () =>
       analyzeRoi({
@@ -34,19 +47,32 @@ export default function RoiAnalysis() {
         purchaseCost: purchaseCostCNY / c.exchangeRateToCNY,
         logisticsCost: logisticsCostCNY / c.exchangeRateToCNY,
         category,
-        commissionRate: getDefaultCommissionRate(c, category, true),
+        commissionRate: getDefaultCommissionRate(c, category, isBXP),
         dutyRate,
         targetProfitRate: 0,
         platformSubsidy: 0,
         sellerDiscount: 0,
-        isBXP: true,
+        isBXP,
         applyFixedFeeWaiver: false,
         taxMode,
         returnRate,
         creatorCommissionRate,
         adSpendRate,
       }),
-    [countryCode, retailPrice, purchaseCostCNY, logisticsCostCNY, category, creatorCommissionRate, adSpendRate, returnRate, dutyRate, taxMode, c]
+    [
+      countryCode,
+      retailPrice,
+      purchaseCostCNY,
+      logisticsCostCNY,
+      category,
+      creatorCommissionRate,
+      adSpendRate,
+      returnRate,
+      dutyRate,
+      taxMode,
+      isBXP,
+      c,
+    ]
   );
 
   return (
@@ -64,12 +90,23 @@ export default function RoiAnalysis() {
                   <SelectContent>
                     {COUNTRY_LIST.map((country) => (
                       <SelectItem key={country.code} value={country.code}>
-                        {lang === "zh" ? country.nameCN : country.name}
+                        {marketName(country.code, lang, lang === "zh" ? country.nameCN : country.name)}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </Field>
+              {c.hasBXP && (
+                <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-secondary/40 p-3">
+                  <div>
+                    <p className="text-sm font-medium">{t("form.bxp")}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      {t("form.bxpHint")}
+                    </p>
+                  </div>
+                  <Switch checked={isBXP} onCheckedChange={setIsBXP} />
+                </div>
+              )}
               <Field label={t("reverse.price")}>
                 <Input type="number" value={retailPrice} onChange={(e) => setRetailPrice(toSafeNumber(e.target.value))} />
               </Field>
@@ -90,6 +127,13 @@ export default function RoiAnalysis() {
               </Field>
               <Field label={t("form.duty")}>
                 <Input type="number" value={Math.round(dutyRate * 10000) / 100} onChange={(e) => setDutyRate(toSafeNumber(e.target.value) / 100)} />
+                <p className="text-xs text-muted-foreground">
+                  {fill(t("form.dutyHint"), {
+                    default: (c.defaultDutyRate * 100).toFixed(0),
+                    min: (c.dutyRateRange[0] * 100).toFixed(0),
+                    max: (c.dutyRateRange[1] * 100).toFixed(0),
+                  })}
+                </p>
               </Field>
               <Field label={t("form.category")}>
                 <Select value={category} onValueChange={(v) => setCategory(v as Category)}>
@@ -116,21 +160,21 @@ export default function RoiAnalysis() {
         <div className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>{lang === "zh" ? "保本指标" : "Break-even metrics"}</CardTitle>
+              <CardTitle>{t("roi.metrics")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {analysis ? (
                 <>
                   <Metric
-                    label={lang === "zh" ? "保本 ROAS" : "Break-even ROAS"}
+                    label={t("roi.breakEvenRoas")}
                     value={Number.isFinite(analysis.breakEvenRoas) ? `${analysis.breakEvenRoas.toFixed(2)}x` : "∞"}
                   />
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">{lang === "zh" ? "单件最大广告预算" : "Max ad budget / unit"}</span>
+                    <span className="text-sm text-muted-foreground">{t("roi.maxAd")}</span>
                     <CurrencyDisplay amount={analysis.maxAdBudget} currencySymbol={c.currencySymbol} exchangeRateToCNY={c.exchangeRateToCNY} size="lg" className="text-primary" />
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">{lang === "zh" ? "当前广告占比下利润" : "Profit at current ad %"}</span>
+                    <span className="text-sm text-muted-foreground">{t("roi.profitAtAd")}</span>
                     <CurrencyDisplay
                       amount={analysis.withAds?.returnLoss.adjustedProfit ?? 0}
                       currencySymbol={c.currencySymbol}
@@ -138,11 +182,7 @@ export default function RoiAnalysis() {
                       size="lg"
                     />
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    {lang === "zh"
-                      ? "保本 ROAS = 售价 ÷（扣完平台费、达人佣金、退货后的单件贡献）。广告花费低于该预算才不亏。"
-                      : "Break-even ROAS = price ÷ contribution after platform fees, creator commission and returns."}
-                  </p>
+                  <p className="text-xs text-muted-foreground">{t("roi.breakEvenHint")}</p>
                 </>
               ) : (
                 <p className="text-destructive">{t("result.impossible")}</p>

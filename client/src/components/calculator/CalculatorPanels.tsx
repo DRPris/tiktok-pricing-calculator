@@ -3,6 +3,7 @@
  * 被东南亚总计算器、单国计算器复用
  */
 import { CurrencyDisplay } from "@/components/CurrencyDisplay";
+import { ResultFeedback } from "@/components/calculator/ResultFeedback";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -13,8 +14,16 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { CalculatorState } from "@/hooks/useCalculatorState";
 import { toSafeNumber } from "@/hooks/useCalculatorState";
-import { COUNTRY_LIST, hasFixedFeeWaiver } from "@/lib/countryConfig";
+import { COUNTRY_LIST, getDefaultDutyRate, hasFixedFeeWaiver } from "@/lib/countryConfig";
+import {
+  commissionRangeNote,
+  feeLabel,
+  feeWaiver,
+  marketName,
+  marketNotes,
+} from "@/lib/countryCopy";
 import { useI18n } from "@/lib/i18n";
+import { fill } from "@/lib/resultFeedback";
 import { deleteTemplate, listTemplates, saveTemplate } from "@/lib/templates";
 import type { TaxMode } from "@/lib/pricing";
 import type { Category } from "@/lib/countryConfig";
@@ -54,7 +63,7 @@ export function CalculatorInputs({
               <SelectContent>
                 {COUNTRY_LIST.map((country) => (
                   <SelectItem key={country.code} value={country.code}>
-                    {lang === "zh" ? country.nameCN : country.name} · {country.currencySymbol}
+                    {marketName(country.code, lang, lang === "zh" ? country.nameCN : country.name)} · {country.currencySymbol}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -68,9 +77,7 @@ export function CalculatorInputs({
             <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-secondary/40 p-3">
               <div>
                 <p className="text-sm font-medium">{t("form.bxp")}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  {lang === "zh" ? "佣金更低但另收 BXP 服务费" : "Lower commission, plus BXP service fee"}
-                </p>
+                <p className="text-xs text-muted-foreground mt-0.5">{t("form.bxpHint")}</p>
               </div>
               <Switch checked={state.isBXP} onCheckedChange={state.setIsBXP} />
             </div>
@@ -82,7 +89,7 @@ export function CalculatorInputs({
                 <p className="text-sm font-medium">{t("form.waiver")}</p>
                 {waiverNotes.map((fee) => (
                   <p key={fee.key} className="text-xs text-muted-foreground mt-0.5">
-                    {fee.label}: {fee.waiverNote}
+                    {feeLabel(fee.key, lang, fee.label)}: {feeWaiver(c.code, fee.key, lang, fee.waiverNote || "")}
                   </p>
                 ))}
               </div>
@@ -95,7 +102,7 @@ export function CalculatorInputs({
       <Card className="shadow-sm animate-fade-up" style={{ animationDelay: "0.05s" }}>
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between gap-2">
-            <CardTitle className="text-lg">{lang === "zh" ? "基础参数" : "Basics"}</CardTitle>
+            <CardTitle className="text-lg">{t("form.basics")}</CardTitle>
             <Button variant="ghost" size="sm" onClick={state.loadSample}>
               <Sparkles className="h-4 w-4 mr-1" />
               {t("common.sample")}
@@ -157,14 +164,14 @@ export function CalculatorInputs({
               value={Math.round(state.commissionRate * 10000) / 100}
               onChange={(e) => state.setCommissionOverride(toSafeNumber(e.target.value) / 100)}
             />
-            <Hint>{c.commission.rangeNote}</Hint>
+            <Hint>{commissionRangeNote(c.code, lang, c.commission.rangeNote)}</Hint>
           </Field>
         </CardContent>
       </Card>
 
       <Card className="shadow-sm animate-fade-up" style={{ animationDelay: "0.1s" }}>
         <CardHeader className="pb-3">
-          <CardTitle className="text-lg">{lang === "zh" ? "税费与利润" : "Tax & margin"}</CardTitle>
+          <CardTitle className="text-lg">{t("form.taxMargin")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <Field label={t("form.taxMode")}>
@@ -185,6 +192,13 @@ export function CalculatorInputs({
               value={Math.round(state.dutyRate * 10000) / 100}
               onChange={(e) => state.setDutyRate(toSafeNumber(e.target.value) / 100)}
             />
+            <Hint>
+              {fill(t("form.dutyHint"), {
+                default: (getDefaultDutyRate(c) * 100).toFixed(0),
+                min: (c.dutyRateRange[0] * 100).toFixed(0),
+                max: (c.dutyRateRange[1] * 100).toFixed(0),
+              })}
+            </Hint>
           </Field>
           <Field label={t("form.profit")}>
             <Input
@@ -255,7 +269,7 @@ export function CalculatorInputs({
             <p className="text-sm font-medium">{t("common.template")}</p>
             <div className="flex gap-2">
               <Input
-                placeholder={lang === "zh" ? "场景名称" : "Scenario name"}
+                placeholder={t("form.scenarioName")}
                 value={templateName}
                 onChange={(e) => setTemplateName(e.target.value)}
               />
@@ -330,7 +344,7 @@ export function CalculatorResults({ state }: { state: CalculatorState }) {
         <CardHeader>
           <CardTitle className="text-2xl">{t("result.title")}</CardTitle>
           <CardDescription>
-            {lang === "zh" ? c.nameCN : c.name}
+            {marketName(c.code, lang, lang === "zh" ? c.nameCN : c.name)}
             {c.hasBXP ? (state.isBXP ? " · BXP" : " · non-BXP") : ""}
             {state.taxMode === "local" ? ` · ${t("form.local")}` : ` · ${t("form.crossborder")}`}
           </CardDescription>
@@ -358,34 +372,48 @@ export function CalculatorResults({ state }: { state: CalculatorState }) {
             </>
           )}
           <div className="rounded-md bg-accent/40 p-4 space-y-2">
-            <Row label={t("result.profit")}>
+            {/* 有退货时主结果直接展示调整后利润/利润率，与反推目标一致 */}
+            <Row label={result.returnLoss.returnRate > 0 ? t("result.adjusted") : t("result.profit")}>
               <CurrencyDisplay
-                amount={result.revenue.actualProfit}
+                amount={
+                  result.returnLoss.returnRate > 0
+                    ? result.returnLoss.adjustedProfit
+                    : result.revenue.actualProfit
+                }
                 currencySymbol={c.currencySymbol}
                 exchangeRateToCNY={c.exchangeRateToCNY}
                 size="lg"
               />
             </Row>
             <Row label={t("result.margin")}>
-              <span className="font-mono-num text-xl font-semibold">{(result.revenue.profitRate * 100).toFixed(2)}%</span>
+              <span className="font-mono-num text-xl font-semibold">
+                {(
+                  (result.returnLoss.returnRate > 0
+                    ? result.returnLoss.adjustedProfitRate
+                    : result.revenue.profitRate) * 100
+                ).toFixed(2)}
+                %
+              </span>
             </Row>
           </div>
           {result.returnLoss.returnRate > 0 && (
             <div className="rounded-md border border-border bg-card p-4 space-y-2">
+              <Row label={t("result.profit")}>
+                <CurrencyDisplay amount={result.revenue.actualProfit} currencySymbol={c.currencySymbol} exchangeRateToCNY={c.exchangeRateToCNY} size="md" />
+              </Row>
               <Row label={`${t("result.returnLoss")} (${(result.returnLoss.returnRate * 100).toFixed(1)}%)`}>
                 <CurrencyDisplay amount={result.returnLoss.returnCost} currencySymbol={c.currencySymbol} exchangeRateToCNY={c.exchangeRateToCNY} size="md" />
-              </Row>
-              <Row label={t("result.adjusted")}>
-                <CurrencyDisplay amount={result.returnLoss.adjustedProfit} currencySymbol={c.currencySymbol} exchangeRateToCNY={c.exchangeRateToCNY} size="lg" />
               </Row>
             </div>
           )}
         </CardContent>
       </Card>
 
+      <ResultFeedback result={result} targetProfitRate={state.targetProfitRate} />
+
       <Card className="shadow-sm">
         <CardHeader>
-          <CardTitle className="text-base">{lang === "zh" ? "费用明细" : "Fee breakdown"}</CardTitle>
+          <CardTitle className="text-base">{t("result.feeBreakdown")}</CardTitle>
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="platform">
@@ -396,31 +424,31 @@ export function CalculatorResults({ state }: { state: CalculatorState }) {
               <TabsTrigger value="revenue">{t("tabs.revenue")}</TabsTrigger>
             </TabsList>
             <TabsContent value="costs" className="space-y-2 mt-4">
-              <FeeRow label={lang === "zh" ? "采购成本" : "Purchase"} amount={result.costs.purchaseCost} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
-              <FeeRow label={lang === "zh" ? "物流成本" : "Logistics"} amount={result.costs.logisticsCost} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
+              <FeeRow label={t("workbench.purchase")} amount={result.costs.purchaseCost} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
+              <FeeRow label={t("workbench.logistics")} amount={result.costs.logisticsCost} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
               <Separator />
-              <FeeRow label={lang === "zh" ? "成本合计" : "Total cost"} amount={result.costs.totalCost} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} bold />
+              <FeeRow label={t("result.totalCost")} amount={result.costs.totalCost} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} bold />
             </TabsContent>
             <TabsContent value="taxes" className="space-y-2 mt-4">
-              <FeeRow label={lang === "zh" ? "进口关税" : "Import duty"} amount={result.taxes.importDuty} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
-              <FeeRow label={`${lang === "zh" ? "进口" : "Import"} ${c.vatName}`} amount={result.taxes.importVAT} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
-              <FeeRow label={`${lang === "zh" ? "销售" : "Sales"} ${c.vatName}`} amount={result.taxes.salesVAT} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
+              <FeeRow label={t("workbench.duty")} amount={result.taxes.importDuty} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
+              <FeeRow label={`${t("workbench.importTax")} ${c.vatName}`} amount={result.taxes.importVAT} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
+              <FeeRow label={`${t("workbench.salesTax")} ${c.vatName}`} amount={result.taxes.salesVAT} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
               {result.taxes.inputVATCredit !== 0 && (
-                <FeeRow label={lang === "zh" ? "进项税抵扣" : "Input VAT credit"} amount={result.taxes.inputVATCredit} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
+                <FeeRow label={t("workbench.vatCredit")} amount={result.taxes.inputVATCredit} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
               )}
               <Separator />
-              <FeeRow label={lang === "zh" ? "税费合计" : "Total tax"} amount={result.taxes.totalTax} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} bold />
+              <FeeRow label={t("result.totalTax")} amount={result.taxes.totalTax} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} bold />
             </TabsContent>
             <TabsContent value="platform" className="space-y-2 mt-4">
-              <FeeRow label={`${lang === "zh" ? "平台佣金" : "Commission"} (${(result.platformFees.commissionRate * 100).toFixed(2)}%)`} amount={result.platformFees.commission} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
+              <FeeRow label={`${t("workbench.commission")} (${(result.platformFees.commissionRate * 100).toFixed(2)}%)`} amount={result.platformFees.commission} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
               {result.platformFees.percentFees.map((fee) => (
-                <FeeRow key={fee.key} label={fee.label} amount={fee.amount} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
+                <FeeRow key={fee.key} label={feeLabel(fee.key, lang, fee.label)} amount={fee.amount} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
               ))}
               {result.platformFees.transaction > 0 && (
-                <FeeRow label={`${lang === "zh" ? "交易手续费" : "Transaction"} (${(c.transactionFee.rate * 100).toFixed(2)}%)`} amount={result.platformFees.transaction} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
+                <FeeRow label={`${t("workbench.transaction")} (${(c.transactionFee.rate * 100).toFixed(2)}%)`} amount={result.platformFees.transaction} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
               )}
               {result.platformFees.fixedFees.map((fee) => (
-                <FeeRow key={fee.key} label={fee.label} amount={fee.amount} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
+                <FeeRow key={fee.key} label={feeLabel(fee.key, lang, fee.label)} amount={fee.amount} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
               ))}
               {result.platformFees.creatorCommission > 0 && (
                 <FeeRow label={t("form.creator")} amount={result.platformFees.creatorCommission} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
@@ -429,11 +457,11 @@ export function CalculatorResults({ state }: { state: CalculatorState }) {
                 <FeeRow label={t("form.ads")} amount={result.platformFees.adSpend} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
               )}
               <Separator />
-              <FeeRow label={lang === "zh" ? "平台+营销合计" : "Fees total"} amount={result.platformFees.totalFees} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} bold />
+              <FeeRow label={t("result.feesTotal")} amount={result.platformFees.totalFees} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} bold />
             </TabsContent>
             <TabsContent value="revenue" className="space-y-2 mt-4">
-              <FeeRow label={lang === "zh" ? "商家实际收入" : "Net revenue"} amount={result.revenue.actualRevenue} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
-              <FeeRow label={lang === "zh" ? "净利润" : "Net profit"} amount={result.revenue.actualProfit} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} bold />
+              <FeeRow label={t("result.netRevenue")} amount={result.revenue.actualRevenue} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
+              <FeeRow label={t("result.netProfit")} amount={result.revenue.actualProfit} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} bold />
               <div className="flex justify-between py-2 text-sm">
                 <span>{t("result.margin")}</span>
                 <span className="font-mono-num font-semibold">{(result.revenue.profitRate * 100).toFixed(2)}%</span>
@@ -443,20 +471,25 @@ export function CalculatorResults({ state }: { state: CalculatorState }) {
         </CardContent>
       </Card>
 
-      {c.notes && c.notes.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{lang === "zh" ? `${c.nameCN}特别说明` : `${c.name} notes`}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="space-y-1.5 text-sm text-muted-foreground">
-              {c.notes.map((note) => (
-                <li key={note}>• {note}</li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-      )}
+      {(() => {
+        const notes = marketNotes(c.code, lang, c.notes || []);
+        if (notes.length === 0) return null;
+        const name = marketName(c.code, lang, lang === "zh" ? c.nameCN : c.name);
+        return (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">{fill(t("result.notesTitle"), { market: name })}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-1.5 text-sm text-muted-foreground">
+                {notes.map((note) => (
+                  <li key={note}>• {note}</li>
+                ))}
+              </ul>
+            </CardContent>
+          </Card>
+        );
+      })()}
     </div>
   );
 }

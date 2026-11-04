@@ -3,6 +3,8 @@
  */
 export {
   batchPath,
+  blogIndexPath,
+  blogPostPath,
   CODE_TO_SLUG,
   LANGS,
   LANG_META,

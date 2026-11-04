@@ -21,8 +21,18 @@ import { Switch } from "@/components/ui/switch";
 import type { CalculatorState } from "@/hooks/useCalculatorState";
 import { toSafeNumber } from "@/hooks/useCalculatorState";
 import { COUNTRY_LIST, hasFixedFeeWaiver, type Category, type CountryConfig } from "@/lib/countryConfig";
-import { useI18n, type MsgKey } from "@/lib/i18n";
+import {
+  commissionRangeNote,
+  feeLabel,
+  feeWaiver,
+  marketName as localizedMarket,
+  marketNotes,
+  officialDocLabel,
+} from "@/lib/countryCopy";
+import { ResultFeedback } from "@/components/calculator/ResultFeedback";
+import { useI18n, type Lang, type MsgKey } from "@/lib/i18n";
 import type { PricingResult } from "@/lib/pricing";
+import { fill } from "@/lib/resultFeedback";
 import { deleteTemplate, listTemplates, saveTemplate } from "@/lib/templates";
 import type { TaxMode } from "@/lib/pricing";
 import { AlertCircle, BookmarkPlus, ChevronDown, ChevronUp, FolderOpen, Sparkles } from "lucide-react";
@@ -35,7 +45,7 @@ export function SeaWorkbench({ state }: { state: CalculatorState }) {
   const { lang, t } = useI18n();
   const c = state.currentCountry;
   const result = state.result;
-  const marketName = lang === "zh" ? c.nameCN : c.name;
+  const marketName = localizedMarket(c.code, lang, lang === "zh" ? c.nameCN : c.name);
   const shopLabel = state.taxMode === "local" ? t("form.local") : t("form.crossborder");
 
   return (
@@ -92,8 +102,14 @@ function QuoteBar({
   adjustedLabel: string;
   liveLabel: string;
 }) {
+  // 有退货时，金额和利润率都用「调整后」口径，避免一个显示 30%、一个却是扣完退货的利润
   const showAdjusted = !!result && returnRate > 0;
   const profitAmount = result ? (showAdjusted ? result.returnLoss.adjustedProfit : result.revenue.actualProfit) : 0;
+  const marginRate = result
+    ? showAdjusted
+      ? result.returnLoss.adjustedProfitRate
+      : result.revenue.profitRate
+    : 0;
   const profitTitle = showAdjusted ? adjustedLabel : profitLabel;
 
   return (
@@ -125,7 +141,7 @@ function QuoteBar({
           <div className="text-right shrink-0">
             <p className="text-[11px] text-muted-foreground">{marginLabel}</p>
             <p className="mt-1 inline-flex rounded-md bg-accent px-2 py-1 font-mono-num text-sm font-semibold text-accent-foreground">
-              {(result.revenue.profitRate * 100).toFixed(2)}%
+              {(marginRate * 100).toFixed(2)}%
             </p>
             <p className="text-[11px] text-muted-foreground mt-1.5">{profitTitle}</p>
             <p className={`font-mono-num text-sm font-semibold ${profitAmount < 0 ? "text-destructive" : ""}`}>
@@ -174,7 +190,7 @@ function InputForm({ state }: { state: CalculatorState }) {
                 active ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground hover:bg-secondary/70"
               }`}
             >
-              {lang === "zh" ? country.nameCN : country.name}
+              {localizedMarket(country.code, lang, lang === "zh" ? country.nameCN : country.name)}
               <span className={`ml-1 text-[10px] ${active ? "text-primary-foreground/80" : "text-muted-foreground"}`}>
                 {country.currency}
               </span>
@@ -191,7 +207,7 @@ function InputForm({ state }: { state: CalculatorState }) {
       {c.hasBXP && (
         <ToggleRow
           title={t("form.bxp")}
-          hint={lang === "zh" ? "佣金更低，但另收 BXP 服务费" : "Lower commission, plus a BXP service fee"}
+          hint={t("form.bxpHint")}
           checked={state.isBXP}
           onCheckedChange={state.setIsBXP}
         />
@@ -199,7 +215,13 @@ function InputForm({ state }: { state: CalculatorState }) {
       {hasFixedFeeWaiver(c) && (
         <ToggleRow
           title={t("form.waiver")}
-          hint={waiverNotes.map((fee) => `${fee.label}: ${fee.waiverNote}`).join(" ")}
+          hint={waiverNotes
+            .map((fee) => {
+              const label = feeLabel(fee.key, lang, fee.label);
+              const note = feeWaiver(c.code, fee.key, lang, fee.waiverNote || "");
+              return `${label}: ${note}`;
+            })
+            .join(" ")}
           checked={state.applyFixedFeeWaiver}
           onCheckedChange={state.setApplyFixedFeeWaiver}
         />
@@ -282,6 +304,13 @@ function InputForm({ state }: { state: CalculatorState }) {
             value={Math.round(state.dutyRate * 10000) / 100}
             onChange={(event) => state.setDutyRate(toSafeNumber(event.target.value) / 100)}
           />
+          <Hint>
+            {fill(t("form.dutyHint"), {
+              default: (c.defaultDutyRate * 100).toFixed(0),
+              min: (c.dutyRateRange[0] * 100).toFixed(0),
+              max: (c.dutyRateRange[1] * 100).toFixed(0),
+            })}
+          </Hint>
         </Field>
         <Field label={t("form.profit")}>
           <Input
@@ -302,7 +331,7 @@ function InputForm({ state }: { state: CalculatorState }) {
           />
         </Field>
       </div>
-      <Hint>{c.commission.rangeNote}</Hint>
+      <Hint>{commissionRangeNote(c.code, lang, c.commission.rangeNote)}</Hint>
 
       <div className="border-t border-border pt-3">
         <button
@@ -357,7 +386,7 @@ function InputForm({ state }: { state: CalculatorState }) {
             <p className="text-sm font-medium">{t("common.template")}</p>
             <div className="flex gap-2">
               <Input
-                placeholder={lang === "zh" ? "场景名称" : "Scenario name"}
+                placeholder={t("form.scenarioName")}
                 value={templateName}
                 onChange={(event) => setTemplateName(event.target.value)}
               />
@@ -423,7 +452,7 @@ type FlowStep = FlowLine | { type: "group"; key: string; label: string };
  * 顺序跟卖家看账的顺序一致：售价、成本、税、平台费，最后才是利润。
  * 金额为 0 的可选费用不占一行；被豁免的固定费仍保留，否则开关看不出效果。
  */
-function buildWaterfall(state: CalculatorState, t: (key: MsgKey) => string): FlowStep[] {
+function buildWaterfall(state: CalculatorState, t: (key: MsgKey) => string, lang: Lang): FlowStep[] {
   const result = state.result;
   if (!result) return [];
   const c = state.currentCountry;
@@ -497,7 +526,15 @@ function buildWaterfall(state: CalculatorState, t: (key: MsgKey) => string): Flo
     },
   ];
   for (const fee of result.platformFees.percentFees) {
-    if (fee.amount !== 0) feeLines.push({ type: "line", key: `l-${fee.key}`, label: fee.label, amount: fee.amount, tone: "out" });
+    if (fee.amount !== 0) {
+      feeLines.push({
+        type: "line",
+        key: `l-${fee.key}`,
+        label: feeLabel(fee.key, lang, fee.label),
+        amount: fee.amount,
+        tone: "out",
+      });
+    }
   }
   if (result.platformFees.transaction > 0) {
     feeLines.push({
@@ -515,7 +552,7 @@ function buildWaterfall(state: CalculatorState, t: (key: MsgKey) => string): Flo
     feeLines.push({
       type: "line",
       key: `l-${fee.key}`,
-      label: fee.label,
+      label: feeLabel(fee.key, lang, fee.label),
       amount: fee.amount,
       tone: "out",
       note: waived ? t("workbench.waived") : undefined,
@@ -568,7 +605,9 @@ function Waterfall({ state }: { state: CalculatorState }) {
   const { lang, t } = useI18n();
   const c = state.currentCountry;
   const result = state.result;
-  const steps = buildWaterfall(state, t);
+  const steps = buildWaterfall(state, t, lang);
+  const name = localizedMarket(c.code, lang, lang === "zh" ? c.nameCN : c.name);
+  const notes = marketNotes(c.code, lang, c.notes || []);
 
   if (!result) {
     return (
@@ -611,11 +650,13 @@ function Waterfall({ state }: { state: CalculatorState }) {
         </ol>
       </section>
 
-      {c.notes && c.notes.length > 0 && (
+      <ResultFeedback result={result} targetProfitRate={state.targetProfitRate} />
+
+      {notes.length > 0 && (
         <section className="rounded-lg border border-border bg-card px-4 py-3">
-          <h2 className="text-sm font-semibold">{lang === "zh" ? `${c.nameCN}特别说明` : `${c.name} notes`}</h2>
+          <h2 className="text-sm font-semibold">{fill(t("result.notesTitle"), { market: name })}</h2>
           <ul className="mt-2 space-y-1.5 text-sm text-muted-foreground">
-            {c.notes.map((note) => (
+            {notes.map((note) => (
               <li key={note}>• {note}</li>
             ))}
           </ul>
@@ -629,7 +670,7 @@ function Waterfall({ state }: { state: CalculatorState }) {
                   rel="noreferrer"
                   className="text-xs text-primary underline-offset-2 hover:underline"
                 >
-                  {doc.label}
+                  {officialDocLabel(doc.label, lang, doc.label)}
                 </a>
               ))}
             </div>

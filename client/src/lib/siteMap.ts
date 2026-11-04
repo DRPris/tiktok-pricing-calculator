@@ -56,6 +56,21 @@ export const FEATURE_SUFFIXES = [
 ] as const;
 
 /**
+ * 旧站博客 slug。顺序按 2026-06 至 2026-09 浏览量从高到低。
+ * 原文丢失，正文在 blogPosts.ts，网址保持不变。
+ */
+export const BLOG_SLUGS = [
+  "thailand-fee-change-april-2026",
+  "how-to-set-tiktok-shop-selling-price",
+  "marketplace-vs-mall-philippines",
+  "break-even-roas-for-beginner-sellers",
+  "restricted-products-guide-2026",
+  "crystal-silver-open-sale-2026",
+  "global-market-fees-2026",
+  "tiktok-shop-66-sale-guide",
+] as const;
+
+/**
  * 生成全部需要预渲染 / 收录的路径（不含尾斜杠）
  * @returns 例如 ["/zh", "/zh/th-calculator", "/en/multi-country", ...]
  */
@@ -68,6 +83,10 @@ export function getAllStaticPaths(): string[] {
     }
     for (const slug of MARKET_SLUGS) {
       paths.push(`/${lang}/${slug}-calculator`);
+    }
+    paths.push(blogIndexPath(lang));
+    for (const slug of BLOG_SLUGS) {
+      paths.push(blogPostPath(lang, slug));
     }
   }
   return paths;
@@ -104,6 +123,14 @@ export function roiPath(lang: Lang) {
 
 export function batchPath(lang: Lang) {
   return `/${lang}/batch-calculator`;
+}
+
+export function blogIndexPath(lang: Lang) {
+  return `/${lang}/blog`;
+}
+
+export function blogPostPath(lang: Lang, slug: string) {
+  return `/${lang}/blog/${slug}`;
 }
 
 /** 切换语言时保留功能路径后缀 */

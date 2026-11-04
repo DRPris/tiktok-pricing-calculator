@@ -5,8 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useI18n } from "@/lib/i18n";
 import { COUNTRY_LIST } from "@/lib/countryConfig";
+import { marketName } from "@/lib/countryCopy";
 import {
   batchPath,
+  blogIndexPath,
   LANGS,
   LANG_META,
   marketPath,
@@ -49,6 +51,7 @@ export function SiteShell({ children, showPrint = false }: { children: React.Rea
     { href: reversePath(lang), label: t("nav.reverse") },
     { href: roiPath(lang), label: t("nav.roi") },
     { href: batchPath(lang), label: t("nav.batch") },
+    { href: blogIndexPath(lang), label: t("nav.blog") },
   ];
 
   return (
@@ -115,7 +118,7 @@ export function SiteShell({ children, showPrint = false }: { children: React.Rea
               <div className="flex flex-wrap gap-2">
                 {COUNTRY_LIST.map((c) => (
                   <NavLink key={c.code} href={marketPath(lang, c.code)}>
-                    {lang === "zh" ? c.nameCN : c.name}
+                    {marketName(c.code, lang, lang === "zh" ? c.nameCN : c.name)}
                   </NavLink>
                 ))}
               </div>

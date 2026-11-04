@@ -134,9 +134,15 @@ function evaluateAtPrice(P: number, input: PricingInput, config: CountryConfig):
   const returnCost = actualRevenue * returnRate;
   const adjustedProfit = actualProfit - returnCost;
 
-  // 贡献毛利：未扣广告前的单件利润 + 广告，用于保本 ROAS
-  const contributionBeforeAds = actualProfit + adSpend - returnCost;
-  const breakEvenRoas = contributionBeforeAds > 0 ? P / contributionBeforeAds : Number.POSITIVE_INFINITY;
+  /**
+   * 保本 ROAS：假设广告为 0 时，扣完平台费/达人/退货后的单件贡献。
+   * 不能简单用 adjustedProfit + adSpend，因为退货损失按「扣广告后的收入」算，
+   * 加回整笔广告会高估贡献（有退货时会偏乐观）。
+   */
+  const revenueWithoutAds = actualRevenue + adSpend;
+  const profitWithoutAds = actualProfit + adSpend;
+  const maxAdBudget = profitWithoutAds - revenueWithoutAds * returnRate;
+  const breakEvenRoas = maxAdBudget > 0 ? P / maxAdBudget : Number.POSITIVE_INFINITY;
 
   return {
     retailPrice: P,
@@ -173,13 +179,14 @@ export function evaluatePricing(input: PricingInput & { retailPrice: number }): 
   return evaluateAtPrice(input.retailPrice, input, config);
 }
 
-/** 目标利润率 → 反推售价 */
+/** 目标利润率 → 反推售价（目标按「退货调整后」利润率，和页面展示口径一致） */
 export function calculatePricing(input: PricingInput): PricingResult | null {
   const config = COUNTRIES[input.countryCode];
   if (!config) return null;
 
   const targetProfit = (input.purchaseCost + input.logisticsCost) * input.targetProfitRate;
-  const profitAt = (P: number) => evaluateAtPrice(P, input, config).revenue.actualProfit;
+  // 有退货率时盯 adjustedProfit，这样用户填 30% 最终看到的也是约 30%
+  const profitAt = (P: number) => evaluateAtPrice(P, input, config).returnLoss.adjustedProfit;
 
   let low = 0;
   let high = Math.max(1, input.purchaseCost + input.logisticsCost + input.sellerDiscount) * 2;
@@ -203,9 +210,9 @@ export function calculatePricing(input: PricingInput): PricingResult | null {
 export function analyzeRoi(input: PricingInput & { retailPrice: number }) {
   const base = evaluatePricing({ ...input, adSpendRate: 0 });
   if (!base) return null;
-  const unitContribution = base.returnLoss.adjustedProfit;
-  const maxAdBudget = Math.max(unitContribution, 0);
-  const breakEvenRoas = maxAdBudget > 0 ? input.retailPrice / maxAdBudget : Number.POSITIVE_INFINITY;
   const withAds = evaluatePricing(input);
+  // 与 evaluateAtPrice.breakEvenRoas 同一口径：广告清零后的调整后贡献
+  const maxAdBudget = Math.max(base.returnLoss.adjustedProfit, 0);
+  const breakEvenRoas = withAds?.breakEvenRoas ?? (maxAdBudget > 0 ? input.retailPrice / maxAdBudget : Number.POSITIVE_INFINITY);
   return { base, withAds, maxAdBudget, breakEvenRoas };
 }

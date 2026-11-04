@@ -3,10 +3,11 @@ import react from "@vitejs/plugin-react";
 import path from "path";
 import { defineConfig } from "vite";
 
-export default defineConfig({
+export default defineConfig(({ command, isPreview }) => ({
   plugins: [react(), tailwindcss()],
-  // 预渲染后是多页静态站；用 mpa 避免 /zh 被错误回退到根 index.html
-  appType: "mpa",
+  // 开发时必须能直接打开 /zh。预览和构建保持 mpa：已预渲染的页面用自己的 html，
+  // 没有对应文件的路径返回 404，避免被错误回退到根 index.html。
+  appType: command === "serve" && !isPreview ? "spa" : "mpa",
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "client", "src"),
@@ -31,4 +32,4 @@ export default defineConfig({
     port: 4173,
     strictPort: false,
   },
-});
+}));

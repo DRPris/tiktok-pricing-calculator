@@ -5,13 +5,20 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { toSafeNumber } from "@/hooks/useCalculatorState";
 import { COUNTRY_LIST, getDefaultCommissionRate, type Category } from "@/lib/countryConfig";
+import { marketName } from "@/lib/countryCopy";
 import { useI18n } from "@/lib/i18n";
 import { calculatePricing, type TaxMode } from "@/lib/pricing";
 import { multiPath } from "@/lib/routes";
 import { useMemo, useState } from "react";
 
+/**
+ * 多国利润对比页
+ * 作用：同一套商品参数，按各国政策默认关税分别反推建议零售价
+ * 注意：关税不用统一输入，避免把泰国 30% 套到新加坡
+ */
 export default function MultiCountry() {
   const { lang, t } = useI18n();
   const [purchaseCostCNY, setPurchaseCostCNY] = useState(20);
@@ -21,8 +28,8 @@ export default function MultiCountry() {
   const [returnRate, setReturnRate] = useState(0.05);
   const [creatorCommissionRate, setCreatorCommissionRate] = useState(0.08);
   const [adSpendRate, setAdSpendRate] = useState(0);
-  const [dutyRate, setDutyRate] = useState(0.3);
   const [taxMode, setTaxMode] = useState<TaxMode>("crossborder");
+  const [isBXP, setIsBXP] = useState(true);
   const [selected, setSelected] = useState<string[]>(COUNTRY_LIST.map((c) => c.code));
 
   const rows = useMemo(() => {
@@ -32,12 +39,13 @@ export default function MultiCountry() {
         purchaseCost: purchaseCostCNY / c.exchangeRateToCNY,
         logisticsCost: logisticsCostCNY / c.exchangeRateToCNY,
         category,
-        commissionRate: getDefaultCommissionRate(c, category, true),
-        dutyRate,
+        commissionRate: getDefaultCommissionRate(c, category, isBXP),
+        // 各国按政策默认关税（SG=0，其他常见跨境取区间上限）
+        dutyRate: c.defaultDutyRate,
         targetProfitRate,
         platformSubsidy: 0,
         sellerDiscount: 0,
-        isBXP: true,
+        isBXP,
         applyFixedFeeWaiver: false,
         taxMode,
         returnRate,
@@ -46,7 +54,18 @@ export default function MultiCountry() {
       });
       return { country: c, result };
     });
-  }, [purchaseCostCNY, logisticsCostCNY, category, targetProfitRate, returnRate, creatorCommissionRate, adSpendRate, dutyRate, taxMode, selected]);
+  }, [
+    purchaseCostCNY,
+    logisticsCostCNY,
+    category,
+    targetProfitRate,
+    returnRate,
+    creatorCommissionRate,
+    adSpendRate,
+    taxMode,
+    isBXP,
+    selected,
+  ]);
 
   const toggle = (code: string) => {
     setSelected((prev) => (prev.includes(code) ? prev.filter((x) => x !== code) : [...prev, code]));
@@ -59,11 +78,12 @@ export default function MultiCountry() {
         <div>
           <h1 className="font-display text-3xl font-semibold">{t("multi.title")}</h1>
           <p className="text-muted-foreground mt-1">{t("multi.sub")}</p>
+          <p className="text-xs text-muted-foreground mt-2">{t("multi.dutyPolicyNote")}</p>
         </div>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">{lang === "zh" ? "统一商品参数" : "Shared product inputs"}</CardTitle>
+            <CardTitle className="text-base">{t("multi.sharedInputs")}</CardTitle>
           </CardHeader>
           <CardContent className="grid md:grid-cols-3 gap-4">
             <Field label={t("form.purchase")}>
@@ -93,9 +113,6 @@ export default function MultiCountry() {
             <Field label={t("form.ads")}>
               <Input type="number" value={Math.round(adSpendRate * 10000) / 100} onChange={(e) => setAdSpendRate(toSafeNumber(e.target.value) / 100)} />
             </Field>
-            <Field label={t("form.duty")}>
-              <Input type="number" value={Math.round(dutyRate * 10000) / 100} onChange={(e) => setDutyRate(toSafeNumber(e.target.value) / 100)} />
-            </Field>
             <Field label={t("form.taxMode")}>
               <Select value={taxMode} onValueChange={(v) => setTaxMode(v as TaxMode)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
@@ -105,13 +122,22 @@ export default function MultiCountry() {
                 </SelectContent>
               </Select>
             </Field>
+            <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-secondary/40 p-3 md:col-span-1">
+              <div>
+                <p className="text-sm font-medium">{t("form.bxp")}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {t("multi.bxpOnly")}
+                </p>
+              </div>
+              <Switch checked={isBXP} onCheckedChange={setIsBXP} />
+            </div>
           </CardContent>
         </Card>
 
         <div className="flex flex-wrap gap-2">
           {COUNTRY_LIST.map((c) => (
             <Button key={c.code} size="sm" variant={selected.includes(c.code) ? "default" : "outline"} onClick={() => toggle(c.code)}>
-              {lang === "zh" ? c.nameCN : c.name}
+              {marketName(c.code, lang, lang === "zh" ? c.nameCN : c.name)}
             </Button>
           ))}
         </div>
@@ -120,18 +146,20 @@ export default function MultiCountry() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b bg-secondary/40">
-                <th className="text-left p-3">{lang === "zh" ? "市场" : "Market"}</th>
+                <th className="text-left p-3">{t("multi.colMarket")}</th>
+                <th className="text-right p-3">{t("multi.colDuty")}</th>
                 <th className="text-right p-3">{t("result.retail")}</th>
                 <th className="text-right p-3">≈ ¥</th>
                 <th className="text-right p-3">{t("result.profit")}</th>
                 <th className="text-right p-3">{t("result.adjusted")}</th>
-                <th className="text-right p-3">{lang === "zh" ? "平台费" : "Fees"}</th>
+                <th className="text-right p-3">{t("multi.colFees")}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map(({ country, result }) => (
                 <tr key={country.code} className="border-b last:border-0">
-                  <td className="p-3 font-medium">{lang === "zh" ? country.nameCN : country.name}</td>
+                  <td className="p-3 font-medium">{marketName(country.code, lang, lang === "zh" ? country.nameCN : country.name)}</td>
+                  <td className="p-3 text-right font-mono-num">{(country.defaultDutyRate * 100).toFixed(0)}%</td>
                   {result ? (
                     <>
                       <td className="p-3 text-right font-mono-num">{country.currencySymbol}{result.retailPrice.toFixed(2)}</td>

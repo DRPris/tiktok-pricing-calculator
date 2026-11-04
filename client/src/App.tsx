@@ -5,6 +5,8 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import { I18nProvider, detectLang, type Lang } from "@/lib/i18n";
 import { LANGS, MARKET_SLUGS, SLUG_TO_CODE } from "@/lib/siteMap";
 import BatchCalculator from "@/pages/BatchCalculator";
+import BlogArticle from "@/pages/BlogArticle";
+import BlogIndex from "@/pages/BlogIndex";
 import CountryCalculator from "@/pages/CountryCalculator";
 import MultiCountry from "@/pages/MultiCountry";
 import NotFound from "@/pages/NotFound";
@@ -52,6 +54,11 @@ function Router() {
       <Route path="/batch-calculator">{() => <Redirect to="/zh/batch-calculator" />}</Route>
       <Route path="/batch">{() => <Redirect to="/zh/batch-calculator" />}</Route>
       <Route path="/batch/">{() => <Redirect to="/zh/batch-calculator" />}</Route>
+      {/* 旧站博客没有语言前缀，统一进中文版，网址后半段保持原 slug */}
+      <Route path="/blog">{() => <Redirect to="/zh/blog" />}</Route>
+      <Route path="/blog/">{() => <Redirect to="/zh/blog" />}</Route>
+      <Route path="/blog/:slug">{(params) => <Redirect to={`/zh/blog/${params.slug}`} />}</Route>
+      <Route path="/blog/:slug/">{(params) => <Redirect to={`/zh/blog/${params.slug}`} />}</Route>
       <Route path="/th/calculator">{() => <Redirect to="/zh/th-calculator" />}</Route>
       <Route path="/vn">{() => <Redirect to="/zh/vn-calculator" />}</Route>
 
@@ -63,6 +70,8 @@ function Router() {
         <Route key={`${lang}-reverse`} path={`/${lang}/profit-reverse`} component={withLang(ProfitReverse, lang)} />,
         <Route key={`${lang}-roi`} path={`/${lang}/roi-analysis`} component={withLang(RoiAnalysis, lang)} />,
         <Route key={`${lang}-batch`} path={`/${lang}/batch-calculator`} component={withLang(BatchCalculator, lang)} />,
+        <Route key={`${lang}-blog`} path={`/${lang}/blog`} component={withLang(BlogIndex, lang)} />,
+        <Route key={`${lang}-blog-post`} path={`/${lang}/blog/:slug`} component={withLang(BlogArticle, lang)} />,
         ...MARKET_SLUGS.map((slug) => (
           <Route
             key={`${lang}-${slug}`}

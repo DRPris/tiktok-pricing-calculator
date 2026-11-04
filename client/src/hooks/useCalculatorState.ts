@@ -5,6 +5,7 @@
 import {
   COUNTRIES,
   getDefaultCommissionRate,
+  getDefaultDutyRate,
   type Category,
 } from "@/lib/countryConfig";
 import { calculatePricing, type TaxMode } from "@/lib/pricing";
@@ -20,7 +21,8 @@ export function useCalculatorState(initialCountry = "TH") {
   const [purchaseCostCNY, setPurchaseCostCNY] = useState(20);
   const [logisticsCostCNY, setLogisticsCostCNY] = useState(5.5);
   const [category, setCategory] = useState<Category>("other");
-  const [dutyRate, setDutyRate] = useState(0.3);
+  // 关税按该国政策默认值初始化（新加坡 0，其他常见跨境按区间上限）
+  const [dutyRate, setDutyRate] = useState(() => getDefaultDutyRate(COUNTRIES[initialCountry]));
   const [targetProfitRate, setTargetProfitRate] = useState(0.3);
   const [platformSubsidy, setPlatformSubsidy] = useState(0);
   const [sellerDiscount, setSellerDiscount] = useState(0);
@@ -34,7 +36,9 @@ export function useCalculatorState(initialCountry = "TH") {
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   useEffect(() => {
+    // 单国页路由切换国家：同步国家 + 政策默认关税
     setCountryCode(initialCountry);
+    setDutyRate(getDefaultDutyRate(COUNTRIES[initialCountry]));
   }, [initialCountry]);
 
   const currentCountry = COUNTRIES[countryCode];
@@ -44,6 +48,13 @@ export function useCalculatorState(initialCountry = "TH") {
   useEffect(() => {
     setCommissionOverride(null);
   }, [countryCode, category, isBXP]);
+
+  /** 用户手动切国家时，关税重置为该国政策默认（模板加载走 applySnapshot，不走这里） */
+  const changeCountry = (code: string) => {
+    if (!COUNTRIES[code]) return;
+    setCountryCode(code);
+    setDutyRate(getDefaultDutyRate(COUNTRIES[code]));
+  };
 
   const purchaseCostLocal = purchaseCostCNY / currentCountry.exchangeRateToCNY;
   const logisticsCostLocal = logisticsCostCNY / currentCountry.exchangeRateToCNY;
@@ -129,7 +140,7 @@ export function useCalculatorState(initialCountry = "TH") {
     setPurchaseCostCNY(20);
     setLogisticsCostCNY(5.5);
     setCategory("other");
-    setDutyRate(0.3);
+    setDutyRate(getDefaultDutyRate(currentCountry));
     setTargetProfitRate(0.3);
     setReturnRate(0.05);
     setCreatorCommissionRate(0.08);
@@ -141,7 +152,7 @@ export function useCalculatorState(initialCountry = "TH") {
 
   return {
     countryCode,
-    setCountryCode,
+    setCountryCode: changeCountry,
     purchaseCostCNY,
     setPurchaseCostCNY,
     logisticsCostCNY,
