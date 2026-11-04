@@ -7,13 +7,14 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { toSafeNumber } from "@/hooks/useCalculatorState";
+import { track } from "@/lib/analytics";
 import { COUNTRIES, COUNTRY_LIST, getDefaultCommissionRate, getDefaultDutyRate, type Category } from "@/lib/countryConfig";
 import { marketName } from "@/lib/countryCopy";
 import { useI18n } from "@/lib/i18n";
 import { analyzeRoi, type TaxMode } from "@/lib/pricing";
 import { fill } from "@/lib/resultFeedback";
 import { roiPath } from "@/lib/routes";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 /**
  * ROI / 保本 ROAS 分析
@@ -74,6 +75,21 @@ export default function RoiAnalysis() {
       c,
     ]
   );
+
+  const trackedRoasRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!analysis) return;
+    const roas = analysis.breakEvenRoas;
+    if (!Number.isFinite(roas)) return;
+    const rounded = Math.round(roas * 100) / 100;
+    if (trackedRoasRef.current === rounded) return;
+    trackedRoasRef.current = rounded;
+    track("roi_analysis_calculate", {
+      country: countryCode,
+      break_even_roas: rounded,
+      ad_spend_rate: adSpendRate,
+    });
+  }, [analysis, countryCode, adSpendRate]);
 
   return (
     <SiteShell showPrint>

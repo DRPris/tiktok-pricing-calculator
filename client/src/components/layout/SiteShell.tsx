@@ -3,6 +3,7 @@
  */
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { track } from "@/lib/analytics";
 import { useI18n } from "@/lib/i18n";
 import { COUNTRY_LIST } from "@/lib/countryConfig";
 import { marketName } from "@/lib/countryCopy";
@@ -77,7 +78,15 @@ export function SiteShell({ children, showPrint = false }: { children: React.Rea
           </nav>
 
           <div className="flex items-center gap-2">
-            <Select value={lang} onValueChange={(v) => setLoc(swapLang(loc, v as Lang))}>
+            <Select
+              value={lang}
+              onValueChange={(v) => {
+                const next = v as Lang;
+                track("language_switched", { from: lang, to: next });
+                track("switch_language", { from: lang, to: next });
+                setLoc(swapLang(loc, next));
+              }}
+            >
               <SelectTrigger className="w-[140px] h-9 text-xs">
                 <SelectValue />
               </SelectTrigger>
@@ -90,7 +99,16 @@ export function SiteShell({ children, showPrint = false }: { children: React.Rea
               </SelectContent>
             </Select>
             {showPrint && (
-              <Button variant="outline" size="sm" className="hidden md:inline-flex" onClick={() => window.print()}>
+              <Button
+                variant="outline"
+                size="sm"
+                className="hidden md:inline-flex"
+                onClick={() => {
+                  track("export_report", { page: loc });
+                  track("export_report_clicked", { page: loc });
+                  window.print();
+                }}
+              >
                 <Printer className="h-4 w-4 mr-1.5" />
                 {t("common.print")}
               </Button>

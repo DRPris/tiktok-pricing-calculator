@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { track } from "@/lib/analytics";
 import { COUNTRIES, COUNTRY_LIST, getDefaultCommissionRate, getDefaultDutyRate, type Category } from "@/lib/countryConfig";
 import { marketName } from "@/lib/countryCopy";
 import { useI18n } from "@/lib/i18n";
@@ -78,6 +79,11 @@ export default function BatchCalculator() {
         };
       });
     setRows(next);
+    track("batch_calculation_start", {
+      country: countryCode,
+      rows: next.length,
+      ok_rows: next.filter((r) => r.ok).length,
+    });
   };
 
   const exportCsv = () => {
@@ -102,6 +108,8 @@ export default function BatchCalculator() {
     a.download = `batch-${countryCode}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+    track("batch_export", { country: countryCode, rows: rows.length });
+    track("export_report", { country: countryCode, source: "batch" });
   };
 
   const okCount = useMemo(() => rows.filter((r) => r.ok).length, [rows]);

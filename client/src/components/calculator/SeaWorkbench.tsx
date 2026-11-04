@@ -30,6 +30,8 @@ import {
   officialDocLabel,
 } from "@/lib/countryCopy";
 import { ResultFeedback } from "@/components/calculator/ResultFeedback";
+import { ShareButton } from "@/components/calculator/ShareButton";
+import { track } from "@/lib/analytics";
 import { useI18n, type Lang, type MsgKey } from "@/lib/i18n";
 import type { PricingResult } from "@/lib/pricing";
 import { fill } from "@/lib/resultFeedback";
@@ -67,6 +69,7 @@ export function SeaWorkbench({ state }: { state: CalculatorState }) {
         profitLabel={t("result.profit")}
         adjustedLabel={t("result.adjusted")}
         liveLabel={t("workbench.live")}
+        snapshot={state.snapshot}
       />
 
       <div className="container py-6 grid items-start gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
@@ -89,6 +92,7 @@ function QuoteBar({
   profitLabel,
   adjustedLabel,
   liveLabel,
+  snapshot,
 }: {
   country: CountryConfig;
   marketName: string;
@@ -101,6 +105,7 @@ function QuoteBar({
   profitLabel: string;
   adjustedLabel: string;
   liveLabel: string;
+  snapshot: () => Record<string, unknown>;
 }) {
   // 有退货时，金额和利润率都用「调整后」口径，避免一个显示 30%、一个却是扣完退货的利润
   const showAdjusted = !!result && returnRate > 0;
@@ -138,7 +143,10 @@ function QuoteBar({
           )}
         </div>
         {result && (
-          <div className="text-right shrink-0">
+          <div className="text-right shrink-0 space-y-2">
+            <div className="flex justify-end">
+              <ShareButton snapshot={snapshot} countryCode={country.code} />
+            </div>
             <p className="text-[11px] text-muted-foreground">{marginLabel}</p>
             <p className="mt-1 inline-flex rounded-md bg-accent px-2 py-1 font-mono-num text-sm font-semibold text-accent-foreground">
               {(marginRate * 100).toFixed(2)}%
@@ -397,6 +405,8 @@ function InputForm({ state }: { state: CalculatorState }) {
                   saveTemplate(templateName, state.snapshot());
                   setTemplateName("");
                   setTemplateTick((n) => n + 1);
+                  track("save_template", { country: state.countryCode });
+                  track("scenario_saved", { country: state.countryCode });
                 }}
               >
                 <BookmarkPlus className="h-4 w-4 mr-1" />

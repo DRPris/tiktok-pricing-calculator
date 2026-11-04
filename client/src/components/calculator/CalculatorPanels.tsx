@@ -4,7 +4,9 @@
  */
 import { CurrencyDisplay } from "@/components/CurrencyDisplay";
 import { ResultFeedback } from "@/components/calculator/ResultFeedback";
+import { ShareButton } from "@/components/calculator/ShareButton";
 import { Button } from "@/components/ui/button";
+import { track } from "@/lib/analytics";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -280,6 +282,8 @@ export function CalculatorInputs({
                   saveTemplate(templateName, state.snapshot());
                   setTemplateName("");
                   setTemplateTick((n) => n + 1);
+                  track("save_template", { country: state.countryCode });
+                  track("scenario_saved", { country: state.countryCode });
                 }}
               >
                 <BookmarkPlus className="h-4 w-4 mr-1" />
@@ -342,12 +346,17 @@ export function CalculatorResults({ state }: { state: CalculatorState }) {
       <Card className="shadow-md border-primary/25 animate-rise-in overflow-hidden">
         <div className="h-1.5 bg-[linear-gradient(90deg,#0f6b5c,#c8f06a)]" />
         <CardHeader>
-          <CardTitle className="text-2xl">{t("result.title")}</CardTitle>
-          <CardDescription>
-            {marketName(c.code, lang, lang === "zh" ? c.nameCN : c.name)}
-            {c.hasBXP ? (state.isBXP ? " · BXP" : " · non-BXP") : ""}
-            {state.taxMode === "local" ? ` · ${t("form.local")}` : ` · ${t("form.crossborder")}`}
-          </CardDescription>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <CardTitle className="text-2xl">{t("result.title")}</CardTitle>
+              <CardDescription>
+                {marketName(c.code, lang, lang === "zh" ? c.nameCN : c.name)}
+                {c.hasBXP ? (state.isBXP ? " · BXP" : " · non-BXP") : ""}
+                {state.taxMode === "local" ? ` · ${t("form.local")}` : ` · ${t("form.crossborder")}`}
+              </CardDescription>
+            </div>
+            <ShareButton snapshot={state.snapshot} countryCode={state.countryCode} />
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <Row label={t("result.retail")}>
