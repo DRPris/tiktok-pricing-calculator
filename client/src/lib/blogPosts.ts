@@ -454,8 +454,8 @@ const POSTS: BlogPost[] = [
       {
         type: "p",
         text: {
-          zh: "银饰单价常常高过日用小商品。泰国增长服务费每件 199 泰铢封顶，新加坡部分类目佣金每件封顶 S$30，马来西亚 BXP 服务费每件封顶 RM54，印尼动态佣金每件封顶 Rp650,000。封顶生效之后，费率不再随售价线性涨，利润率会比「售价 × 百分比」好看。计算器已经按这些封顶处理，手算时别忘了。",
-          en: "Silver often costs more than a small everyday item. Thailand caps the growth fee at 199 baht per item, some Singapore categories cap commission at S$30, Malaysia caps the BXP service fee at RM54, and Indonesia caps dynamic commission at Rp650,000. After the cap, the fee stops rising in a straight line with price, so the margin is better than price × percent. The calculator applies these caps. A hand calculation that forgets them is wrong.",
+          zh: "银饰单价常常高过日用小商品。泰国增长服务费每件 199 泰铢封顶，新加坡部分类目佣金每件封顶 S$30，马来西亚 BXP 服务费每件封顶 RM54，印尼动态佣金每件封顶 Rp60,000。封顶生效之后，费率不再随售价线性涨，利润率会比「售价 × 百分比」好看。计算器已经按这些封顶处理，手算时别忘了。",
+          en: "Silver often costs more than a small everyday item. Thailand caps the growth fee at 199 baht per item, some Singapore categories cap commission at S$30, Malaysia caps the BXP service fee at RM54, and Indonesia caps dynamic commission at Rp60,000. After the cap, the fee stops rising in a straight line with price, so the margin is better than price × percent. The calculator applies these caps. A hand calculation that forgets them is wrong.",
         },
       },
       {
@@ -482,8 +482,8 @@ const POSTS: BlogPost[] = [
       {
         type: "p",
         text: {
-          zh: "旧站路径里有 /us-calculator、/uk-calculator、/de-calculator 这些页面。四个多月里每个市场只有十几次浏览，而且费率原文没留下，所以这次没有恢复。下面是六个仍在计算器里的市场，数字是 2026-10-28 的默认档，不是该类目的全部费率。",
-          en: "The old paths included /us-calculator, /uk-calculator, /de-calculator and the rest. Each of those markets had only a handful of views over four months, and the fee sheets were not recovered, so they are not back. Below are the six markets the calculator still runs. Figures are the 28 Oct 2026 defaults, not every category.",
+          zh: "旧站路径里有 /us-calculator、/uk-calculator、/de-calculator 这些页面。四个多月里每个市场只有十几次浏览，而且费率原文没留下，所以这次没有恢复。下面是六个仍在计算器里的市场，数字是 2026-11-29 的默认档，不是该类目的全部费率。",
+          en: "The old paths included /us-calculator, /uk-calculator, /de-calculator and the rest. Each of those markets had only a handful of views over four months, and the fee sheets were not recovered, so they are not back. Below are the six markets the calculator still runs. Figures are the 29 Nov 2026 defaults, not every category.",
         },
       },
       {
@@ -514,8 +514,8 @@ const POSTS: BlogPost[] = [
             en: "Singapore: standard commission 9.81%, BXP 7.085%. Transaction fee 3.27%. The calculator uses 5.45% for the BXP service fee (the published range is 3.27%–5.45%, cap S$30). GST 9%.",
           },
           {
-            zh: "印尼：电子默认佣金 4%，其他 9%，另加动态佣金 3% / 6%（封顶 Rp650,000）。没有单独的百分比交易手续费。订单处理费 Rp1,250。PPN 11%。",
-            en: "Indonesia: electronics commission defaults to 4%, other to 9%, plus dynamic commission of 3% / 6% capped at Rp650,000. There is no separate percent transaction fee. Order processing Rp1,250. PPN 11%.",
+            zh: "印尼：电子默认佣金 4%，其他 9%，另加动态佣金 3% / 8%（封顶 Rp60,000）。没有单独的百分比交易手续费。订单处理费 Rp1,250。PPN 11%。",
+            en: "Indonesia: electronics commission defaults to 4%, other to 9%, plus dynamic commission of 3% / 8% capped at Rp60,000. There is no separate percent transaction fee. Order processing Rp1,250. PPN 11%.",
           },
         ],
       },

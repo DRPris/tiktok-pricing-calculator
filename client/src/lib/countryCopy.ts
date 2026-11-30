@@ -319,6 +319,15 @@ const RANGE_NOTE: Record<string, L7> = {
 const NOTES: Record<string, L7[]> = {
   TH: [
     {
+      zh: "2026-12-01 至 2027-05-31：符合条件并完成登记的小微卖家，平台强制费用可暂时回到 2026 年初水平（合计约 11.24%–17.66%，电子类除外）；细则以卖家后台为准，本工具仍按现行标准费率估算",
+      en: "2026-12-01 to 2027-05-31: eligible registered small sellers may temporarily return to early-2026 mandatory fee levels (about 11.24%–17.66% combined; electronics excluded). Confirm in Seller Center; this tool still uses current standard rates",
+      th: "1 ธ.ค. 2026–31 พ.ค. 2027: ผู้ขายรายย่อยที่มีคุณสมบัติและลงทะเบียนแล้ว อาจได้ค่าธรรมเนียมบังคับกลับสู่ระดับต้นปี 2026 (รวมประมาณ 11.24%–17.66% ไม่รวมอิเล็กทรอนิกส์); ดูรายละเอียดใน Seller Center เครื่องมือนี้ยังใช้อัตรามาตรฐานปัจจุบัน",
+      vi: "2026-12-01 đến 2027-05-31: seller nhỏ đủ điều kiện và đã đăng ký có thể tạm quay về mức phí bắt buộc đầu 2026 (tổng khoảng 11.24%–17.66%, trừ điện tử). Xác nhận trên Seller Center; công cụ này vẫn dùng mức chuẩn hiện hành",
+      fil: "2026-12-01 to 2027-05-31: eligible registered small sellers may temporarily return to early-2026 mandatory fee levels (about 11.24%–17.66% combined; electronics excluded). Confirm in Seller Center; this tool still uses current standard rates",
+      ms: "2026-12-01 hingga 2027-05-31: penjual kecil layak yang telah mendaftar mungkin sementara kembali ke tahap yuran wajib awal 2026 (kira-kira 11.24%–17.66% digabung; elektronik dikecualikan). Sahkan di Seller Center; alat ini masih menggunakan kadar standard semasa",
+      id: "2026-12-01 hingga 2027-05-31: penjual kecil yang memenuhi syarat dan sudah daftar mungkin sementara kembali ke tingkat biaya wajib awal 2026 (total sekitar 11.24%–17.66%; elektronik dikecualikan). Konfirmasi di Seller Center; alat ini masih memakai tarif standar saat ini",
+    },
+    {
       zh: "2026-07-05 起调整普通店和 Mall 佣金，大部分普通店类目由 8.56% 升至 10.70%",
       en: "From 2026-07-05 marketplace and Mall commissions changed; most marketplace categories rose from 8.56% to 10.70%",
       th: "ตั้งแต่ 2026-07-05 ปรับค่าคอมร้านทั่วไปและ Mall; หมวดร้านทั่วไปส่วนใหญ่ขึ้นจาก 8.56% เป็น 10.70%",
@@ -509,13 +518,22 @@ const NOTES: Record<string, L7[]> = {
   ],
   ID: [
     {
-      zh: "2026-05-18 起调整动态佣金封顶至 Rp650,000/件",
-      en: "From 2026-05-18 dynamic commission cap became Rp650,000 per item",
-      th: "ตั้งแต่ 2026-05-18 เพดานค่าคอมแบบไดนามิกเป็น Rp650,000 ต่อชิ้น",
-      vi: "Từ 2026-05-18 trần hoa hồng động thành Rp650.000/sp",
-      fil: "From 2026-05-18 dynamic commission cap became Rp650,000 per item",
-      ms: "Dari 2026-05-18 had komisen dinamik menjadi Rp650,000 setiap item",
-      id: "Sejak 2026-05-18 batas komisi dinamis menjadi Rp650.000 per item",
+      zh: "2026-09-16 起动态佣金封顶由 Rp650,000 下调至 Rp60,000/件",
+      en: "From 2026-09-16 dynamic commission cap fell from Rp650,000 to Rp60,000 per item",
+      th: "ตั้งแต่ 2026-09-16 เพดานค่าคอมแบบไดนามิกลดจาก Rp650,000 เป็น Rp60,000 ต่อชิ้น",
+      vi: "Từ 2026-09-16 trần hoa hồng động giảm từ Rp650.000 xuống Rp60.000/sp",
+      fil: "From 2026-09-16 dynamic commission cap fell from Rp650,000 to Rp60,000 per item",
+      ms: "Dari 2026-09-16 had komisen dinamik turun dari Rp650,000 ke Rp60,000 setiap item",
+      id: "Sejak 2026-09-16 batas komisi dinamis turun dari Rp650.000 menjadi Rp60.000 per item",
+    },
+    {
+      zh: "2026-05-18 起动态佣金按类目 3%–8%（电子约 3%，服饰、玩具等多为 8%）",
+      en: "From 2026-05-18 dynamic commission is 3%–8% by category (electronics ~3%; fashion/toys often 8%)",
+      th: "ตั้งแต่ 2026-05-18 ค่าคอมแบบไดนามิก 3%–8% ตามหมวด (อิเล็กทรอนิกส์ ~3%; แฟชั่น/ของเล่นมัก 8%)",
+      vi: "Từ 2026-05-18 hoa hồng động 3%–8% theo danh mục (điện tử ~3%; thời trang/đồ chơi thường 8%)",
+      fil: "From 2026-05-18 dynamic commission is 3%–8% by category (electronics ~3%; fashion/toys often 8%)",
+      ms: "Dari 2026-05-18 komisen dinamik 3%–8% mengikut kategori (elektronik ~3%; fesyen/mainan sering 8%)",
+      id: "Sejak 2026-05-18 komisi dinamis 3%–8% menurut kategori (elektronik ~3%; fashion/mainan sering 8%)",
     },
     {
       zh: "预售商品另收 3% 服务费（本工具未计入）",

@@ -138,6 +138,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
       "GMV Max 广告花费超过营收 3% 的普通店，佣金可减 1.07 个百分点",
     ],
     notes: [
+      "2026-12-01 至 2027-05-31：符合条件并完成登记的小微卖家，平台强制费用可暂时回到 2026 年初水平（合计约 11.24%–17.66%，电子类除外）；细则以卖家后台为准，本工具仍按现行标准费率估算",
       "2026-07-05 起调整普通店和 Mall 佣金，大部分普通店类目由 8.56% 升至 10.70%",
       "2026-05-06 起电商增长服务费调为 6.96%（电子）/ 8.03%（其他）",
       "2026-03-21 起交易手续费基数加回平台补贴，费率仍为 3.21%",
@@ -149,7 +150,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
       { label: "交易手续费", url: "https://seller-th.tiktok.com/university/essay?knowledge_id=10011830&lang=en" },
       { label: "平台基础设施费", url: "https://seller-th.tiktok.com/university/essay?knowledge_id=4832028500215569" },
     ],
-    lastUpdated: "2026-10-28",
+    lastUpdated: "2026-11-29",
   },
 
   VN: {
@@ -373,9 +374,9 @@ export const COUNTRIES: Record<string, CountryConfig> = {
       {
         key: "dynamicCommission",
         label: "动态佣金",
-        // 2026-05-18 起 3%–8%，每件封顶 Rp650,000；默认取中间偏高偏保守
-        rate: { electronics: 0.03, other: 0.06 },
-        capPerItem: 650000,
+        // 2026-05-18 起按类目 3%–8%：电子约 3%，服饰/玩具等多为 8%；2026-09-16 起每件封顶 Rp60,000
+        rate: { electronics: 0.03, other: 0.08 },
+        capPerItem: 60000,
       },
     ],
     fixedFees: [{ key: "orderProcessing", label: "订单处理费", amount: 1250 }],
@@ -386,26 +387,27 @@ export const COUNTRIES: Record<string, CountryConfig> = {
     defaultDutyRate: 0.3,
     newSellerBenefit: "平台佣金减免计划以卖家后台为准（2026-05-18 起有 Commission Savings）",
     specialFeatures: [
-      "另有动态佣金 3%–8%，每件封顶 Rp650,000",
+      "另有动态佣金 3%–8%，每件封顶 Rp60,000（2026-09-16 起）",
       "订单处理费 Rp1,250/单；物流服务费、失败配送费未计入",
       "Mall 另有支付手续费 1.8%（上限 Rp50,000），本工具按普通店估算",
     ],
     notes: [
-      "2026-05-18 起调整动态佣金封顶至 Rp650,000/件",
+      "2026-09-16 起动态佣金封顶由 Rp650,000 下调至 Rp60,000/件",
+      "2026-05-18 起动态佣金按类目 3%–8%（电子约 3%，服饰、玩具等多为 8%）",
       "预售商品另收 3% 服务费（本工具未计入）",
       "印尼费率结构复杂，请务必对照卖家后台类目表填写佣金",
     ],
     officialDocs: [
       { label: "平台佣金", url: "https://seller-id.tokopedia.com/university/essay?knowledge_id=5411650459305729&lang=en" },
     ],
-    lastUpdated: "2026-10-28",
+    lastUpdated: "2026-11-29",
   },
 };
 
 export const COUNTRY_LIST = Object.values(COUNTRIES);
 
 /** 全站显示的数据核对月份（页脚、对比表标题用） */
-export const DATA_VERSION_LABEL = "2026年10月";
+export const DATA_VERSION_LABEL = "2026年11月";
 
 /**
  * 获取某国某类目的默认佣金率
