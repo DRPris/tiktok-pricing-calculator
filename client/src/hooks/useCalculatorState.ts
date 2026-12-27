@@ -2,16 +2,19 @@
  * 计算器共享状态
  *
  * 作用：单国 / 总计算器 / 多国对比共用同一套输入字段；
- * 打开带 ?s= 的链接时自动还原；用户改过数字后才上报 calculation_completed。
+ * 打开带 ?s= 的链接时自动还原；计算结果通过 /api/calculate 异步获取。
  */
+import { useMarkets } from "@/hooks/useMarkets";
 import { track } from "@/lib/analytics";
+import { readBootJson } from "@/lib/bootJson";
+import { apiCalculate } from "@/lib/pricingApi";
 import {
-  COUNTRIES,
-  getDefaultCommissionRate,
-  getDefaultDutyRate,
+  getPublicDefaultCommission,
   type Category,
-} from "@/lib/countryConfig";
-import { calculatePricing, type TaxMode } from "@/lib/pricing";
+  type PricingResult,
+  type PublicMarket,
+  type TaxMode,
+} from "@/lib/pricingTypes";
 import { readShareStateFromLocation } from "@/lib/shareState";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -20,13 +23,27 @@ export function toSafeNumber(value: string): number {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
+const DEBOUNCE_MS = 250;
+
+/**
+ * 预渲染时算出的默认报价。
+ * 分享链接的输入和当时不一样，不能拿这份旧结果来显示。
+ */
+function initialResult(): PricingResult | null {
+  if (typeof window === "undefined") return null;
+  if (readShareStateFromLocation()) return null;
+  return readBootJson<PricingResult>("boot-result");
+}
+
 export function useCalculatorState(initialCountry = "TH") {
+  const { markets, byCode, loading: marketsLoading, dataVersion, fxUpdatedAt } = useMarkets();
+
   const [countryCode, setCountryCode] = useState(initialCountry);
   const [purchaseCostCNY, setPurchaseCostCNY] = useState(20);
   const [logisticsCostCNY, setLogisticsCostCNY] = useState(5.5);
   const [category, setCategory] = useState<Category>("other");
-  // 关税按该国政策默认值初始化（新加坡 0，其他常见跨境按区间上限）
-  const [dutyRate, setDutyRate] = useState(() => getDefaultDutyRate(COUNTRIES[initialCountry]));
+  const [dutyRate, setDutyRate] = useState(0.3);
+  const [dutyInitialized, setDutyInitialized] = useState(false);
   const [targetProfitRate, setTargetProfitRate] = useState(0.3);
   const [platformSubsidy, setPlatformSubsidy] = useState(0);
   const [sellerDiscount, setSellerDiscount] = useState(0);
@@ -39,18 +56,28 @@ export function useCalculatorState(initialCountry = "TH") {
   const [commissionOverride, setCommissionOverride] = useState<number | null>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
 
+  const [result, setResult] = useState<PricingResult | null>(initialResult);
+  // 还没有预渲染结果时，一开始就是「正在算」，不要先画成红色失败
+  const [calcLoading, setCalcLoading] = useState(() => result === null);
+  const [calcError, setCalcError] = useState<string | null>(null);
+
   /** 用户是否亲手改过输入；为 false 时不算 calculation_completed */
   const touchedRef = useRef(false);
   /** 挂载时读一次分享参数；后续导航不再读 */
   const bootShareRef = useRef(
     typeof window !== "undefined" ? readShareStateFromLocation() : null
   );
-  /** 有分享参数时，跳过「第一次」按路由强制改国家，避免冲掉还原结果 */
-  const skipCountrySyncOnceRef = useRef(!!bootShareRef.current);
+  /** 记录上一次路由传入的国家码，只有真正切换路由国家时才重置，避免后台刷新汇率时误冲掉用户选择 */
+  const prevInitialCountryRef = useRef(initialCountry);
   /** 分享还原后跳过一次佣金覆盖清空，否则刚灌进去的 commissionOverride 会被清掉 */
   const skipCommissionResetOnceRef = useRef(!!bootShareRef.current);
   /** 上次上报的售价，用来去重 */
   const lastTrackedRetailRef = useRef<number | null>(null);
+  const requestSeqRef = useRef(0);
+  /** 第一次计算马上发请求；之后用户连续改数字才防抖 */
+  const calcSeenRef = useRef(false);
+
+  const currentCountry: PublicMarket | undefined = byCode(countryCode) ?? markets[0];
 
   const markTouched = () => {
     touchedRef.current = true;
@@ -58,11 +85,14 @@ export function useCalculatorState(initialCountry = "TH") {
 
   /** 静默灌入状态（分享链接 / 内部还原）；不打 load_template */
   const applySnapshotSilent = (payload: Record<string, unknown>) => {
-    if (typeof payload.countryCode === "string" && COUNTRIES[payload.countryCode]) setCountryCode(payload.countryCode);
+    if (typeof payload.countryCode === "string") setCountryCode(payload.countryCode);
     if (typeof payload.purchaseCostCNY === "number") setPurchaseCostCNY(payload.purchaseCostCNY);
     if (typeof payload.logisticsCostCNY === "number") setLogisticsCostCNY(payload.logisticsCostCNY);
     if (payload.category === "electronics" || payload.category === "other") setCategory(payload.category);
-    if (typeof payload.dutyRate === "number") setDutyRate(payload.dutyRate);
+    if (typeof payload.dutyRate === "number") {
+      setDutyRate(payload.dutyRate);
+      setDutyInitialized(true);
+    }
     if (typeof payload.targetProfitRate === "number") setTargetProfitRate(payload.targetProfitRate);
     if (typeof payload.platformSubsidy === "number") setPlatformSubsidy(payload.platformSubsidy);
     if (typeof payload.sellerDiscount === "number") setSellerDiscount(payload.sellerDiscount);
@@ -77,15 +107,28 @@ export function useCalculatorState(initialCountry = "TH") {
     }
   };
 
+  // markets 到位后，若还没用分享/手动设过关税，灌入政策默认
   useEffect(() => {
-    // 单国页路由切换国家：同步国家 + 政策默认关税
-    if (skipCountrySyncOnceRef.current) {
-      skipCountrySyncOnceRef.current = false;
-      return;
-    }
+    if (dutyInitialized || !currentCountry) return;
+    if (bootShareRef.current && typeof bootShareRef.current.dutyRate === "number") return;
+    setDutyRate(currentCountry.defaultDutyRate);
+    setDutyInitialized(true);
+  }, [currentCountry, dutyInitialized]);
+
+  useEffect(() => {
+    // 只有单国页路由真正切换到另一个国家时，才同步国家与默认关税；
+    // 后台刷新汇率更新 markets 数组时，不能把用户刚选的国家或分享链接重置回默认值。
+    if (prevInitialCountryRef.current === initialCountry) return;
+    prevInitialCountryRef.current = initialCountry;
     setCountryCode(initialCountry);
-    setDutyRate(getDefaultDutyRate(COUNTRIES[initialCountry]));
-  }, [initialCountry]);
+    const market = byCode(initialCountry);
+    if (market) {
+      setDutyRate(market.defaultDutyRate);
+      setDutyInitialized(true);
+    } else {
+      setDutyInitialized(false);
+    }
+  }, [initialCountry]); // eslint-disable-line react-hooks/exhaustive-deps -- 仅响应路由国家切换
 
   // 打开页面时灌入分享状态，只执行一次
   useEffect(() => {
@@ -98,8 +141,9 @@ export function useCalculatorState(initialCountry = "TH") {
     });
   }, []);
 
-  const currentCountry = COUNTRIES[countryCode];
-  const defaultCommissionRate = getDefaultCommissionRate(currentCountry, category, isBXP);
+  const defaultCommissionRate = currentCountry
+    ? getPublicDefaultCommission(currentCountry, category, isBXP)
+    : 0;
   const commissionRate = commissionOverride ?? defaultCommissionRate;
 
   useEffect(() => {
@@ -112,24 +156,31 @@ export function useCalculatorState(initialCountry = "TH") {
 
   /** 用户手动切国家时，关税重置为该国政策默认（模板加载走 applySnapshot，不走这里） */
   const changeCountry = (code: string) => {
-    if (!COUNTRIES[code]) return;
     markTouched();
     setCountryCode(code);
-    setDutyRate(getDefaultDutyRate(COUNTRIES[code]));
+    const market = byCode(code);
+    if (market) {
+      setDutyRate(market.defaultDutyRate);
+      setDutyInitialized(true);
+    }
     track("switch_country", { country: code });
     track("market_selected", { country: code });
   };
 
-  const purchaseCostLocal = purchaseCostCNY / currentCountry.exchangeRateToCNY;
-  const logisticsCostLocal = logisticsCostCNY / currentCountry.exchangeRateToCNY;
+  const purchaseCostLocal = currentCountry
+    ? purchaseCostCNY / currentCountry.exchangeRateToCNY
+    : 0;
+  const logisticsCostLocal = currentCountry
+    ? logisticsCostCNY / currentCountry.exchangeRateToCNY
+    : 0;
 
-  const input = useMemo(
+  const requestBody = useMemo(
     () => ({
       countryCode,
-      purchaseCost: purchaseCostLocal,
-      logisticsCost: logisticsCostLocal,
+      purchaseCostCNY,
+      logisticsCostCNY,
       category,
-      commissionRate,
+      commissionRate: commissionOverride,
       dutyRate,
       targetProfitRate,
       platformSubsidy,
@@ -143,10 +194,10 @@ export function useCalculatorState(initialCountry = "TH") {
     }),
     [
       countryCode,
-      purchaseCostLocal,
-      logisticsCostLocal,
+      purchaseCostCNY,
+      logisticsCostCNY,
       category,
-      commissionRate,
+      commissionOverride,
       dutyRate,
       targetProfitRate,
       platformSubsidy,
@@ -160,7 +211,38 @@ export function useCalculatorState(initialCountry = "TH") {
     ]
   );
 
-  const result = useMemo(() => calculatePricing(input), [input]);
+  const currentCountryCode = currentCountry?.code;
+  const currentExchangeRate = currentCountry?.exchangeRateToCNY;
+
+  // 防抖调用后端计算
+  useEffect(() => {
+    if (!currentCountryCode || marketsLoading) return;
+
+    const seq = ++requestSeqRef.current;
+    setCalcLoading(true);
+    setCalcError(null);
+
+    // 打开页面的第一次不要等 250ms。这段等待会让预渲染抓到「还没算出来」的页面。
+    const delay = calcSeenRef.current ? DEBOUNCE_MS : 0;
+    calcSeenRef.current = true;
+
+    const timer = window.setTimeout(() => {
+      apiCalculate(requestBody)
+        .then((next) => {
+          if (requestSeqRef.current !== seq) return;
+          setResult(next);
+          setCalcLoading(false);
+        })
+        .catch((err: unknown) => {
+          if (requestSeqRef.current !== seq) return;
+          setResult(null);
+          setCalcLoading(false);
+          setCalcError(err instanceof Error ? err.message : "calculate failed");
+        });
+    }, delay);
+
+    return () => window.clearTimeout(timer);
+  }, [requestBody, currentCountryCode, currentExchangeRate, marketsLoading]);
 
   // 用户改过输入、且算出了新售价 → 记一次完成计算
   useEffect(() => {
@@ -199,7 +281,7 @@ export function useCalculatorState(initialCountry = "TH") {
     setPurchaseCostCNY(20);
     setLogisticsCostCNY(5.5);
     setCategory("other");
-    setDutyRate(getDefaultDutyRate(currentCountry));
+    if (currentCountry) setDutyRate(currentCountry.defaultDutyRate);
     setTargetProfitRate(0.3);
     setReturnRate(0.05);
     setCreatorCommissionRate(0.08);
@@ -261,12 +343,17 @@ export function useCalculatorState(initialCountry = "TH") {
       });
     },
     currentCountry,
+    markets,
+    marketsLoading,
+    dataVersion,
+    fxUpdatedAt,
     defaultCommissionRate,
     commissionRate,
     purchaseCostLocal,
     logisticsCostLocal,
-    input,
     result,
+    calcLoading,
+    calcError,
     snapshot,
     applySnapshot: (payload: Record<string, unknown>) => {
       markTouched();

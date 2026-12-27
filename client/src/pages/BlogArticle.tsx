@@ -32,7 +32,7 @@ export default function BlogArticle() {
   if (!post) {
     return (
       <SiteShell>
-        <PageMeta title={t("blog.missing")} description={t("blog.indexSub")} path={blogPostPath(lang, slug || "missing")} lang={lang} />
+        <PageMeta title={t("blog.missing")} description={t("blog.indexSub")} path={blogPostPath(lang, slug || "missing")} lang={lang} noindex />
         <div className="container max-w-3xl py-16">
           <h1 className="font-display text-3xl font-semibold">{t("blog.missing")}</h1>
           <p className="text-muted-foreground mt-3">{t("blog.indexSub")}</p>

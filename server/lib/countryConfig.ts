@@ -1,7 +1,7 @@
 /**
  * 东南亚各国 TikTok Shop 费用配置（普通店 / Marketplace 卖家）
  *
- * 作用：集中存放 5 个国家的费率、汇率、税率，计算逻辑（pricing.ts）只读这里的数据。
+ * 作用：集中存放 6 个国家的费率、汇率、税率，计算逻辑（pricing.ts）只读这里的数据。
  *       以后平台调价，只需要改这个文件，不用动计算代码。
  *
  * 数据来源：TikTok Shop 各国商家学习中心（Seller Academy）+ 第三方费率汇总，核对日期见 lastUpdated。
@@ -138,7 +138,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
       "GMV Max 广告花费超过营收 3% 的普通店，佣金可减 1.07 个百分点",
     ],
     notes: [
-      "2026-12-01 至 2027-05-31：符合条件并完成登记的小微卖家，平台强制费用可暂时回到 2026 年初水平（合计约 11.24%–17.66%，电子类除外）；细则以卖家后台为准，本工具仍按现行标准费率估算",
+      "2026-12-01（首批）/ 2027-01-01（二批）至 2027-05-31：泰国本土合规登记的小微卖家强制费用可暂时回到 2026 年初水平（合计约 11.24%–17.66%，电子类除外）；细则以卖家后台为准，本工具仍按现行标准费率估算",
       "2026-07-05 起调整普通店和 Mall 佣金，大部分普通店类目由 8.56% 升至 10.70%",
       "2026-05-06 起电商增长服务费调为 6.96%（电子）/ 8.03%（其他）",
       "2026-03-21 起交易手续费基数加回平台补贴，费率仍为 3.21%",
@@ -150,7 +150,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
       { label: "交易手续费", url: "https://seller-th.tiktok.com/university/essay?knowledge_id=10011830&lang=en" },
       { label: "平台基础设施费", url: "https://seller-th.tiktok.com/university/essay?knowledge_id=4832028500215569" },
     ],
-    lastUpdated: "2026-11-29",
+    lastUpdated: "2026-12-26",
   },
 
   VN: {
@@ -180,6 +180,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
       "个人 / 个体户卖家另被代扣 1% VAT + 0.5% 个人所得税",
     ],
     notes: [
+      "2026-12-07 起买家责任退货的退货运费改由普通店承担 100%（Mall 店 50%），建议适当调高退货率或物流成本",
       "2026-05-09 起交易手续费由 3.21% 上调至 6%",
       "2026-07-03 起普通店佣金按三级类目收取（原固定 5%）",
       "订单处理费 3,000 越南盾/单（2025-10-27 起）",
@@ -190,7 +191,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
       { label: "费用总览", url: "https://seller-vn.tiktok.com/university/essay?knowledge_id=8858869405370113" },
       { label: "交易手续费", url: "https://seller-vn.tiktok.com/university/essay?knowledge_id=753295858337537" },
     ],
-    lastUpdated: "2026-10-28",
+    lastUpdated: "2026-12-26",
   },
 
   PH: {
@@ -247,7 +248,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
       { label: "平台佣金", url: "https://seller-ph.tiktok.com/university/essay?knowledge_id=3157977859229442" },
       { label: "订单处理费", url: "https://seller.tiktokglobalshop.com/university/essay?knowledge_id=6361124523788048" },
     ],
-    lastUpdated: "2026-10-28",
+    lastUpdated: "2026-12-26",
   },
 
   MY: {
@@ -302,7 +303,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
       { label: "交易手续费", url: "https://seller.tiktokglobalshop.com/university/essay?default_language=zh-CN&knowledge_id=6837850331580162" },
       { label: "BXP 计划", url: "https://seller-my.tiktok.com/university/essay?knowledge_id=8969995510564625&lang=en" },
     ],
-    lastUpdated: "2026-10-28",
+    lastUpdated: "2026-12-26",
   },
 
   SG: {
@@ -313,10 +314,10 @@ export const COUNTRIES: Record<string, CountryConfig> = {
     currencySymbol: "S$",
     exchangeRateToCNY: 5.1775,
     commission: {
-      // 2026-09-01 起几乎所有类目统一：标准 9.81%，BXP 7.085%
-      default: { electronics: 0.0981, other: 0.0981 },
-      bxp: { electronics: 0.07085, other: 0.07085 },
-      rangeNote: "2026-09-01 起统一为 9.81%（BXP 卖家 7.085%），电子、玩具等部分类目每件封顶 S$30",
+      // 2026-12-28 起按三级类目分档：多数类目及默认标准 11.99%，BXP 8.72%（原 9.81% / 7.085%）
+      default: { electronics: 0.1199, other: 0.1199 },
+      bxp: { electronics: 0.0872, other: 0.0872 },
+      rangeNote: "2026-12-28 起按类目分档：多数类目及默认 11.99%（BXP 8.72%），宠物/部分母婴食品 7.63%（BXP 4.36%）；部分电子/厨电每件封顶 S$50",
     },
     transactionFee: { rate: 0.0327, includesPlatformDiscount: true },
     percentFees: [
@@ -342,7 +343,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
       "BXP 服务费按类目 3.27%–5.45%（本工具取 5.45%），大促日再加 1.09%",
     ],
     notes: [
-      "2026-09-01 起佣金调整为 9.81% / BXP 7.085%（原 3.27%）",
+      "2026-12-28 起启用新类目佣金表：多数类目及默认升至 11.99% / BXP 8.72%（原 9.81% / 7.085%），部分电子/厨电封顶 S$50",
       "2025-10-01 起交易手续费由 2.18% 上调至 3.27%",
       "2026-04-01 起交易手续费基数加回平台补贴",
       "预售商品另收 1.09% 服务费（本工具未计入）",
@@ -352,7 +353,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
       { label: "交易手续费", url: "https://seller-sg.tiktok.com/university/essay?knowledge_id=780268081530625&lang=en" },
       { label: "BXP 计划", url: "https://seller-sg.tiktok.com/university/essay?knowledge_id=2192573259400976&lang=en" },
     ],
-    lastUpdated: "2026-10-28",
+    lastUpdated: "2026-12-26",
   },
 
   ID: {
@@ -364,9 +365,9 @@ export const COUNTRIES: Record<string, CountryConfig> = {
     // 约 1 IDR ≈ 0.000363 CNY（2026-11-29 参考）
     exchangeRateToCNY: 0.000363,
     commission: {
-      // 普通店约 2.5%–10%；电子偏低、服饰/美妆偏高
+      // 普通店约 2.5%–12.2%；电子偏低、服饰/美妆偏高
       default: { electronics: 0.04, other: 0.09 },
-      rangeNote: "普通店约 2.5%–10%：电子多在 3%–4%，服饰美妆多在 7%–10%（含税）",
+      rangeNote: "普通店约 2.5%–12.2%：电子多在 3%–4%，服饰美妆多在 7%–12.2%（含税）",
     },
     // 印尼无单独百分比交易手续费；订单处理费按固定费用计
     transactionFee: { rate: 0, includesPlatformDiscount: false },
@@ -392,6 +393,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
       "Mall 另有支付手续费 1.8%（上限 Rp50,000），本工具按普通店估算",
     ],
     notes: [
+      "2026-12-22 起平台启动新一轮平台佣金、动态佣金及折扣调整，公开表尚未更新，请务必按卖家后台实际费率填写",
       "2026-09-16 起动态佣金封顶由 Rp650,000 下调至 Rp60,000/件",
       "2026-05-18 起动态佣金按类目 3%–8%（电子约 3%，服饰、玩具等多为 8%）",
       "预售商品另收 3% 服务费（本工具未计入）",
@@ -400,14 +402,14 @@ export const COUNTRIES: Record<string, CountryConfig> = {
     officialDocs: [
       { label: "平台佣金", url: "https://seller-id.tokopedia.com/university/essay?knowledge_id=5411650459305729&lang=en" },
     ],
-    lastUpdated: "2026-11-29",
+    lastUpdated: "2026-12-26",
   },
 };
 
 export const COUNTRY_LIST = Object.values(COUNTRIES);
 
 /** 全站显示的数据核对月份（页脚、对比表标题用） */
-export const DATA_VERSION_LABEL = "2026年11月";
+export const DATA_VERSION_LABEL = "2026年12月";
 
 /**
  * 获取某国某类目的默认佣金率

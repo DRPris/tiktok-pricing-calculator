@@ -21,7 +21,7 @@
  * 为什么不直接在页面里写 if：
  * 总计算器、单国页、倒推页都要同一套判断。写在这里，三处不会各说各的。
  */
-import type { PricingResult } from "./pricing";
+import type { PricingResult } from "./pricingTypes";
 import type { MsgKey } from "./messages";
 
 export type FeedbackTone = "good" | "thin" | "loss";

@@ -10,7 +10,7 @@
  */
 import { buildResultReadout, fill } from "@/lib/resultFeedback";
 import { useI18n } from "@/lib/i18n";
-import type { PricingResult } from "@/lib/pricing";
+import type { PricingResult } from "@/lib/pricingTypes";
 import { AlertCircle, AlertTriangle, CheckCircle2 } from "lucide-react";
 
 export function ResultFeedback({

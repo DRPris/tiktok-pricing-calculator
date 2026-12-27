@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { track } from "@/lib/analytics";
 import { useI18n } from "@/lib/i18n";
-import { COUNTRY_LIST } from "@/lib/countryConfig";
 import { marketName } from "@/lib/countryCopy";
 import {
   batchPath,
@@ -20,6 +19,7 @@ import {
   swapLang,
   type Lang,
 } from "@/lib/routes";
+import { MARKET_SLUGS, SLUG_TO_CODE } from "@/lib/siteMap";
 import { Calculator, Globe2, Menu, Printer, X } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
@@ -134,11 +134,14 @@ export function SiteShell({ children, showPrint = false }: { children: React.Rea
                 {t("nav.markets")}
               </p>
               <div className="flex flex-wrap gap-2">
-                {COUNTRY_LIST.map((c) => (
-                  <NavLink key={c.code} href={marketPath(lang, c.code)}>
-                    {marketName(c.code, lang, lang === "zh" ? c.nameCN : c.name)}
-                  </NavLink>
-                ))}
+                {MARKET_SLUGS.map((slug) => {
+                  const code = SLUG_TO_CODE[slug];
+                  return (
+                    <NavLink key={code} href={marketPath(lang, code)}>
+                      {marketName(code, lang)}
+                    </NavLink>
+                  );
+                })}
               </div>
             </div>
           </div>

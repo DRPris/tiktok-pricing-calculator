@@ -46,9 +46,11 @@ export const CODE_TO_SLUG: Record<string, MarketSlug> = {
   ID: "id",
 };
 
-/** 与语言无关的功能页后缀（首页 /:lang 本身是总计算器，不再单独占 sea 首页） */
+/**
+ * 与语言无关的功能页后缀。
+ * sea-calculator 和首页是同一页，由服务器 301，不再单独做页面、也不进 sitemap。
+ */
 export const FEATURE_SUFFIXES = [
-  "sea-calculator", // 兼容旧链接，内容与首页相同
   "multi-country",
   "profit-reverse",
   "roi-analysis",

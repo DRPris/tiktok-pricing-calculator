@@ -14,6 +14,6 @@
 ## 后续可做
 
 - [ ] 页面底部加“报告数据问题”反馈按钮（见 UPDATE_MECHANISM.md）
-- [ ] 汇率改为可手动修改，或接入实时汇率接口
+- [x] 汇率每周一自动更新（Cloudflare Cron + KV，见 wrangler.jsonc / server/lib/exchangeRates.ts）
 - [ ] 支持 Mall 店费率
 - [ ] 每月 1 号按 UPDATE_MECHANISM.md 的流程核对一次费率

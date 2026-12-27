@@ -20,7 +20,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import type { CalculatorState } from "@/hooks/useCalculatorState";
 import { toSafeNumber } from "@/hooks/useCalculatorState";
-import { COUNTRY_LIST, hasFixedFeeWaiver, type Category, type CountryConfig } from "@/lib/countryConfig";
 import {
   commissionRangeNote,
   feeLabel,
@@ -31,12 +30,12 @@ import {
 } from "@/lib/countryCopy";
 import { ResultFeedback } from "@/components/calculator/ResultFeedback";
 import { ShareButton } from "@/components/calculator/ShareButton";
+import { BootJson } from "@/lib/bootJson";
 import { track } from "@/lib/analytics";
 import { useI18n, type Lang, type MsgKey } from "@/lib/i18n";
-import type { PricingResult } from "@/lib/pricing";
+import type { Category, PricingResult, PublicMarket, TaxMode } from "@/lib/pricingTypes";
 import { fill } from "@/lib/resultFeedback";
 import { deleteTemplate, listTemplates, saveTemplate } from "@/lib/templates";
-import type { TaxMode } from "@/lib/pricing";
 import { AlertCircle, BookmarkPlus, ChevronDown, ChevronUp, FolderOpen, Sparkles } from "lucide-react";
 import { useState } from "react";
 
@@ -47,11 +46,30 @@ export function SeaWorkbench({ state }: { state: CalculatorState }) {
   const { lang, t } = useI18n();
   const c = state.currentCountry;
   const result = state.result;
+  if (!c) {
+    return (
+      <div className="container py-10 text-sm text-muted-foreground">{t("common.loading")}</div>
+    );
+  }
   const marketName = localizedMarket(c.code, lang, lang === "zh" ? c.nameCN : c.name);
   const shopLabel = state.taxMode === "local" ? t("form.local") : t("form.crossborder");
 
   return (
-    <div className="pb-16">
+    <div className="pb-16" data-calc-root="">
+      {/* 预渲染会把这两份数据写进 HTML，下次打开不用等接口才看到国家和报价 */}
+      <BootJson
+        id="boot-markets"
+        value={
+          state.markets.length
+            ? {
+                dataVersion: state.dataVersion,
+                markets: state.markets,
+                ...(state.fxUpdatedAt ? { fxUpdatedAt: state.fxUpdatedAt } : {}),
+              }
+            : null
+        }
+      />
+      <BootJson id="boot-result" value={result} />
       <div className="container pt-6 pb-4">
         <h1 className="font-display text-2xl md:text-3xl font-semibold">{t("seo.homeTitle")}</h1>
         <p className="text-sm text-muted-foreground mt-1 max-w-3xl">{t("landing.sub")}</p>
@@ -63,7 +81,10 @@ export function SeaWorkbench({ state }: { state: CalculatorState }) {
         shopLabel={shopLabel}
         result={result}
         returnRate={state.returnRate}
-        impossibleLabel={t("result.impossible")}
+        impossibleLabel={
+          state.calcLoading || state.marketsLoading ? t("common.loading") : t("result.impossible")
+        }
+        pending={!result && (state.calcLoading || state.marketsLoading)}
         retailLabel={t("result.retail")}
         marginLabel={t("result.margin")}
         profitLabel={t("result.profit")}
@@ -87,6 +108,7 @@ function QuoteBar({
   result,
   returnRate,
   impossibleLabel,
+  pending,
   retailLabel,
   marginLabel,
   profitLabel,
@@ -94,12 +116,13 @@ function QuoteBar({
   liveLabel,
   snapshot,
 }: {
-  country: CountryConfig;
+  country: PublicMarket;
   marketName: string;
   shopLabel: string;
   result: PricingResult | null;
   returnRate: number;
   impossibleLabel: string;
+  pending: boolean;
   retailLabel: string;
   marginLabel: string;
   profitLabel: string;
@@ -135,6 +158,8 @@ function QuoteBar({
                 <span className="hidden sm:inline"> · {liveLabel}</span>
               </p>
             </>
+          ) : pending ? (
+            <p className="mt-1 text-sm text-muted-foreground">{impossibleLabel}</p>
           ) : (
             <p className="mt-1 text-sm text-destructive flex items-start gap-1.5 max-w-xl">
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
@@ -165,11 +190,12 @@ function QuoteBar({
 function InputForm({ state }: { state: CalculatorState }) {
   const { lang, t } = useI18n();
   const c = state.currentCountry;
-  const waiverNotes = c.fixedFees.filter((fee) => fee.waiverNote);
   const [templateName, setTemplateName] = useState("");
   const [templateTick, setTemplateTick] = useState(0);
   const templates = listTemplates();
   void templateTick;
+  if (!c) return null;
+  const waiverNotes = c.fixedFeeWaivers;
 
   return (
     <form
@@ -186,7 +212,7 @@ function InputForm({ state }: { state: CalculatorState }) {
 
       {/* 芯片只切换本页市场，不跳到单国页面，这样已填的成本不会丢 */}
       <div className="flex flex-wrap gap-2" role="group" aria-label={t("form.market")}>
-        {COUNTRY_LIST.map((country) => {
+        {state.markets.map((country) => {
           const active = country.code === state.countryCode;
           return (
             <button
@@ -208,6 +234,7 @@ function InputForm({ state }: { state: CalculatorState }) {
       </div>
       <p className="text-xs text-muted-foreground">
         1 {c.currency} = ¥{c.exchangeRateToCNY.toFixed(6).replace(/0+$/, "")}
+        {state.fxUpdatedAt ? ` · ${t("common.fxUpdated")} ${state.fxUpdatedAt.slice(0, 10)}` : ""}
         {" · "}
         {t("common.updated")} {c.lastUpdated}
       </p>
@@ -220,7 +247,7 @@ function InputForm({ state }: { state: CalculatorState }) {
           onCheckedChange={state.setIsBXP}
         />
       )}
-      {hasFixedFeeWaiver(c) && (
+      {c.hasFixedFeeWaiver && (
         <ToggleRow
           title={t("form.waiver")}
           hint={waiverNotes
@@ -339,7 +366,7 @@ function InputForm({ state }: { state: CalculatorState }) {
           />
         </Field>
       </div>
-      <Hint>{commissionRangeNote(c.code, lang, c.commission.rangeNote)}</Hint>
+      <Hint>{commissionRangeNote(c.code, lang, c.commissionRangeNote)}</Hint>
 
       <div className="border-t border-border pt-3">
         <button
@@ -464,8 +491,8 @@ type FlowStep = FlowLine | { type: "group"; key: string; label: string };
  */
 function buildWaterfall(state: CalculatorState, t: (key: MsgKey) => string, lang: Lang): FlowStep[] {
   const result = state.result;
-  if (!result) return [];
   const c = state.currentCountry;
+  if (!result || !c) return [];
   const steps: FlowStep[] = [
     {
       type: "line",
@@ -550,13 +577,13 @@ function buildWaterfall(state: CalculatorState, t: (key: MsgKey) => string, lang
     feeLines.push({
       type: "line",
       key: "l-transaction",
-      label: `${t("workbench.transaction")} (${(c.transactionFee.rate * 100).toFixed(2)}%)`,
+      label: t("workbench.transaction"),
       amount: result.platformFees.transaction,
       tone: "out",
     });
   }
   for (const fee of result.platformFees.fixedFees) {
-    const source = c.fixedFees.find((item) => item.key === fee.key);
+    const source = c.fixedFeeWaivers.find((item) => item.key === fee.key);
     const waived = state.applyFixedFeeWaiver && !!source?.waiverNote && fee.amount === 0;
     if (fee.amount === 0 && !waived) continue;
     feeLines.push({
@@ -615,15 +642,29 @@ function Waterfall({ state }: { state: CalculatorState }) {
   const { lang, t } = useI18n();
   const c = state.currentCountry;
   const result = state.result;
+  if (!c) return null;
   const steps = buildWaterfall(state, t, lang);
   const name = localizedMarket(c.code, lang, lang === "zh" ? c.nameCN : c.name);
   const notes = marketNotes(c.code, lang, c.notes || []);
 
   if (!result) {
+    const waiting = state.calcLoading || state.marketsLoading;
     return (
-      <section className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive flex gap-2">
-        <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-        {t("result.impossible")}
+      <section
+        className={
+          waiting
+            ? "rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground"
+            : "rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive flex gap-2"
+        }
+      >
+        {waiting ? (
+          t("common.loading")
+        ) : (
+          <>
+            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+            {t("result.impossible")}
+          </>
+        )}
       </section>
     );
   }

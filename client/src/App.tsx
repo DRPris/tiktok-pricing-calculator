@@ -4,23 +4,37 @@ import ErrorBoundary from "@/components/ErrorBoundary";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { I18nProvider, detectLang, type Lang } from "@/lib/i18n";
 import { LANGS, MARKET_SLUGS, SLUG_TO_CODE } from "@/lib/siteMap";
-import BatchCalculator from "@/pages/BatchCalculator";
-import BlogArticle from "@/pages/BlogArticle";
-import BlogIndex from "@/pages/BlogIndex";
-import CountryCalculator from "@/pages/CountryCalculator";
-import MultiCountry from "@/pages/MultiCountry";
 import NotFound from "@/pages/NotFound";
-import ProfitReverse from "@/pages/ProfitReverse";
-import RoiAnalysis from "@/pages/RoiAnalysis";
-import SeaCalculator from "@/pages/SeaCalculator";
 import { HelmetProvider } from "react-helmet-async";
+import { lazy, Suspense, type ComponentType } from "react";
 import { Redirect, Route, Switch } from "wouter";
 
-function withLang(Page: React.ComponentType, lang: Lang) {
+/**
+ * 每个页面单独打包。
+ * 打开首页时不再下载博客、批量计算、ROI 的代码，首屏脚本会小一截。
+ * 切到对应页面时，浏览器再去要那一块。
+ */
+const SeaCalculator = lazy(() => import("@/pages/SeaCalculator"));
+const CountryCalculator = lazy(() => import("@/pages/CountryCalculator"));
+const MultiCountry = lazy(() => import("@/pages/MultiCountry"));
+const ProfitReverse = lazy(() => import("@/pages/ProfitReverse"));
+const RoiAnalysis = lazy(() => import("@/pages/RoiAnalysis"));
+const BatchCalculator = lazy(() => import("@/pages/BatchCalculator"));
+const BlogIndex = lazy(() => import("@/pages/BlogIndex"));
+const BlogArticle = lazy(() => import("@/pages/BlogArticle"));
+
+/** 页面代码还在下载时先占住高度，避免布局跳一下。不写文案，因为这时语言包也可能还没到。 */
+function PageFallback() {
+  return <div className="min-h-screen" aria-busy="true" />;
+}
+
+function withLang(Page: ComponentType, lang: Lang) {
   return function Wrapped() {
     return (
       <I18nProvider lang={lang}>
-        <Page />
+        <Suspense fallback={<PageFallback />}>
+          <Page />
+        </Suspense>
       </I18nProvider>
     );
   };
@@ -30,7 +44,9 @@ function countryPage(lang: Lang, code: string) {
   return function Wrapped() {
     return (
       <I18nProvider lang={lang}>
-        <CountryCalculator countryCode={code} />
+        <Suspense fallback={<PageFallback />}>
+          <CountryCalculator countryCode={code} />
+        </Suspense>
       </I18nProvider>
     );
   };
@@ -65,7 +81,7 @@ function Router() {
       {LANGS.flatMap((lang) => [
         // 首页 = 东南亚总计算器
         <Route key={`${lang}-home`} path={`/${lang}`} component={withLang(SeaCalculator, lang)} />,
-        <Route key={`${lang}-sea`} path={`/${lang}/sea-calculator`} component={withLang(SeaCalculator, lang)} />,
+        <Route key={`${lang}-sea`} path={`/${lang}/sea-calculator`}>{() => <Redirect to={`/${lang}`} />}</Route>,
         <Route key={`${lang}-multi`} path={`/${lang}/multi-country`} component={withLang(MultiCountry, lang)} />,
         <Route key={`${lang}-reverse`} path={`/${lang}/profit-reverse`} component={withLang(ProfitReverse, lang)} />,
         <Route key={`${lang}-roi`} path={`/${lang}/roi-analysis`} component={withLang(RoiAnalysis, lang)} />,

@@ -1,9 +1,32 @@
 {
   "name": "tiktok-pricing-calculator",
   "compatibility_date": "2026-01-18",
+  // Worker 承接 /api/*；静态页仍走 assets
+  "main": "server/worker.ts",
+  // 自定义域名（Zone 需把 NS 切到 Cloudflare 后才会对外生效）
+  "routes": [
+    { "pattern": "tiktokshopcalc.one", "custom_domain": true },
+    { "pattern": "www.tiktokshopcalc.one", "custom_domain": true }
+  ],
+  // 每周一 00:00 UTC（北京时间 08:00）拉一次汇率，写入下方 KV
+  "triggers": {
+    "crons": ["0 0 * * MON"]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "FX_RATES",
+      "id": "c240a1089ae94b8083a35bdce14cec5d"
+    }
+  ],
   "assets": {
     // 预渲染产物目录：里面是 zh/index.html、zh/th-calculator/index.html 这样的结构
     "directory": "./dist/public",
+    // 给 worker.ts 里 env.ASSETS.fetch 用
+    "binding": "ASSETS",
+
+    // 每个请求都先经过 Worker，www / http / 旧路径才能在返回 HTML 之前 301。
+    // 如果不设，已经存在的静态页（例如 /zh）会绕过 Worker，www 仍返回 200。
+    "run_worker_first": true,
 
     // 规范 URL 不带尾斜杠，和 sitemap.xml、PageMeta 里的 canonical 保持一致。
     // 不设这一项的话默认是 auto-trailing-slash，folder/index.html 会以
@@ -11,10 +34,9 @@
     // 而且 Google 会把 /zh 和 /zh/ 当成两个页面（老站 GA4 里就是这么被拆成两条记录的）。
     "html_handling": "drop-trailing-slash",
 
-    // 没有匹配到静态文件时回落到首页，交给前端路由处理。
-    // 这是 App.tsx 里那批老链接跳转（/comparison、/reverse、/batch、/vn、
-    // /th/calculator 等）能继续生效的前提——它们在老站有真实流量。
-    // 代价是真正不存在的路径会返回 200 而不是 404（软 404）。
-    "not_found_handling": "single-page-application"
+    // 找不到文件时返回 404.html，状态码是 404。
+    // 旧链接的 301 已经在 Worker 里做完；再把不存在的地址回成首页 200，
+    // Google 会记成软 404 或「抓取了但未收录」。
+    "not_found_handling": "404-page"
   }
 }

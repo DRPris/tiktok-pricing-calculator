@@ -11,7 +11,7 @@
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 import { getAllStaticPaths } from "./site-routes.mjs";
 
@@ -20,6 +20,9 @@ const root = path.resolve(__dirname, "..");
 const outDir = path.resolve(root, "dist/public");
 const PORT = Number(process.env.PRERENDER_PORT || 4179);
 const BASE = `http://127.0.0.1:${PORT}`;
+
+/** 构建阶段先 esbuild 出 dist/api-handler.js，预渲染时才能算默认结果 */
+const apiHandlerPath = path.resolve(root, "dist/api-handler.js");
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -36,10 +39,6 @@ const MIME = {
   ".xml": "application/xml; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
 };
-
-function sleep(ms) {
-  return new Promise((r) => setTimeout(r, ms));
-}
 
 /** /zh → zh/index.html ; /zh/th-calculator → zh/th-calculator/index.html */
 function pathToFile(routePath) {
@@ -60,9 +59,44 @@ function pathToFile(routePath) {
  *                  dist/public/index.html 不会影响本服务器的返回内容）
  * @returns 已经在监听的 http.Server
  */
-function startShellServer(shellHtml) {
-  const server = http.createServer((req, res) => {
+function readRequestBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    req.on("data", (c) => chunks.push(c));
+    req.on("end", () => resolve(Buffer.concat(chunks)));
+    req.on("error", reject);
+  });
+}
+
+function startShellServer(shellHtml, handleApiRequest) {
+  const server = http.createServer(async (req, res) => {
     const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
+
+    // 预渲染时计算器会打 /api；这里直接走同一套 handlers
+    if (urlPath.startsWith("/api")) {
+      try {
+        const bodyBuf = req.method === "GET" || req.method === "HEAD" ? undefined : await readRequestBody(req);
+        const headers = new Headers();
+        for (const [key, value] of Object.entries(req.headers)) {
+          if (value == null) continue;
+          if (Array.isArray(value)) value.forEach((v) => headers.append(key, v));
+          else headers.set(key, String(value));
+        }
+        const request = new Request(`${BASE}${req.url || "/api"}`, {
+          method: req.method,
+          headers,
+          body: bodyBuf && bodyBuf.length > 0 ? bodyBuf : undefined,
+        });
+        const response = (await handleApiRequest(request)) ?? new Response(JSON.stringify({ error: "not_found" }), { status: 404 });
+        res.writeHead(response.status, Object.fromEntries(response.headers.entries()));
+        res.end(Buffer.from(await response.arrayBuffer()));
+      } catch (err) {
+        res.writeHead(500, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: "prerender_api", message: String(err) }));
+      }
+      return;
+    }
+
     const filePath = path.join(outDir, urlPath);
 
     // 真实存在的静态资源（JS / CSS / 字体 / 图片）照常返回
@@ -111,6 +145,11 @@ async function launchBrowser() {
 }
 
 async function main() {
+  if (!fs.existsSync(apiHandlerPath)) {
+    throw new Error("dist/api-handler.js 不存在 — 请先运行 pnpm build:api-handler");
+  }
+  const { handleApiRequest } = await import(pathToFileURL(apiHandlerPath).href);
+
   const shellPath = path.join(outDir, "index.html");
   if (!fs.existsSync(shellPath)) {
     throw new Error("dist/public/index.html 不存在 — 请先运行 vite build");
@@ -127,7 +166,7 @@ async function main() {
   const paths = getAllStaticPaths();
   console.log(`Prerendering ${paths.length} routes…`);
 
-  const server = await startShellServer(shellHtml);
+  const server = await startShellServer(shellHtml, handleApiRequest);
   let browser;
 
   try {
@@ -152,7 +191,12 @@ async function main() {
         null,
         { timeout: 20000 }
       );
-      await sleep(120);
+      // 计算器页要等默认报价写进 HTML。
+      // 不等的话，存下来的是「费率过高」的空状态，用户打开会先看到报错。
+      if (await page.$("[data-calc-root]")) {
+        // script 标签本身不可见，不能用默认的 visible，否则会一直等到超时
+        await page.waitForSelector("#boot-result", { timeout: 15000, state: "attached" });
+      }
 
       const html = await page.content();
       const file = pathToFile(routePath);

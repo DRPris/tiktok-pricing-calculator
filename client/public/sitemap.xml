@@ -6,11 +6,6 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://tiktokshopcalc.one/zh/sea-calculator</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://tiktokshopcalc.one/zh/multi-country</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -109,11 +104,6 @@
     <loc>https://tiktokshopcalc.one/en</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://tiktokshopcalc.one/en/sea-calculator</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://tiktokshopcalc.one/en/multi-country</loc>
@@ -216,11 +206,6 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://tiktokshopcalc.one/th/sea-calculator</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://tiktokshopcalc.one/th/multi-country</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -319,11 +304,6 @@
     <loc>https://tiktokshopcalc.one/vi</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://tiktokshopcalc.one/vi/sea-calculator</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://tiktokshopcalc.one/vi/multi-country</loc>
@@ -426,11 +406,6 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://tiktokshopcalc.one/fil/sea-calculator</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://tiktokshopcalc.one/fil/multi-country</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -531,11 +506,6 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://tiktokshopcalc.one/ms/sea-calculator</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
     <loc>https://tiktokshopcalc.one/ms/multi-country</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -634,11 +604,6 @@
     <loc>https://tiktokshopcalc.one/id</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://tiktokshopcalc.one/id/sea-calculator</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://tiktokshopcalc.one/id/multi-country</loc>

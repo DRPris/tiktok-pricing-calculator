@@ -23,6 +23,13 @@ export default defineConfig(({ command, isPreview }) => ({
     port: 3000,
     strictPort: false, // Will find next available port if 3000 is busy
     host: true,
+    // 定价 API 在 Express（默认 3001）；浏览器只打同源 /api
+    proxy: {
+      "/api": {
+        target: "http://127.0.0.1:3001",
+        changeOrigin: true,
+      },
+    },
     fs: {
       strict: true,
       deny: ["**/.*"],

@@ -7,6 +7,7 @@ import { ResultFeedback } from "@/components/calculator/ResultFeedback";
 import { ShareButton } from "@/components/calculator/ShareButton";
 import { Button } from "@/components/ui/button";
 import { track } from "@/lib/analytics";
+import { BootJson } from "@/lib/bootJson";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,7 +17,6 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { CalculatorState } from "@/hooks/useCalculatorState";
 import { toSafeNumber } from "@/hooks/useCalculatorState";
-import { COUNTRY_LIST, getDefaultDutyRate, hasFixedFeeWaiver } from "@/lib/countryConfig";
 import {
   commissionRangeNote,
   feeLabel,
@@ -25,10 +25,9 @@ import {
   marketNotes,
 } from "@/lib/countryCopy";
 import { useI18n } from "@/lib/i18n";
+import type { Category, TaxMode } from "@/lib/pricingTypes";
 import { fill } from "@/lib/resultFeedback";
 import { deleteTemplate, listTemplates, saveTemplate } from "@/lib/templates";
-import type { TaxMode } from "@/lib/pricing";
-import type { Category } from "@/lib/countryConfig";
 import { AlertCircle, BookmarkPlus, ChevronDown, ChevronUp, FolderOpen, Sparkles } from "lucide-react";
 import { useState } from "react";
 
@@ -45,7 +44,10 @@ export function CalculatorInputs({
   const templates = listTemplates();
   void templateTick; // 保存/删除后强制刷新列表
   const c = state.currentCountry;
-  const waiverNotes = c.fixedFees.filter((f) => f.waiverNote);
+  if (!c) {
+    return <p className="text-sm text-muted-foreground">{t("common.loading")}</p>;
+  }
+  const waiverNotes = c.fixedFeeWaivers;
 
   return (
     <div className="space-y-5">
@@ -63,7 +65,7 @@ export function CalculatorInputs({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {COUNTRY_LIST.map((country) => (
+                {state.markets.map((country) => (
                   <SelectItem key={country.code} value={country.code}>
                     {marketName(country.code, lang, lang === "zh" ? country.nameCN : country.name)} · {country.currencySymbol}
                   </SelectItem>
@@ -73,6 +75,7 @@ export function CalculatorInputs({
           )}
           <p className="text-xs text-muted-foreground">
             1 {c.currency} = ¥{c.exchangeRateToCNY.toFixed(6).replace(/0+$/, "")}
+            {state.fxUpdatedAt ? ` · ${t("common.fxUpdated")} ${state.fxUpdatedAt.slice(0, 10)}` : ""}
           </p>
 
           {c.hasBXP && (
@@ -85,7 +88,7 @@ export function CalculatorInputs({
             </div>
           )}
 
-          {hasFixedFeeWaiver(c) && (
+          {c.hasFixedFeeWaiver && (
             <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-secondary/40 p-3">
               <div>
                 <p className="text-sm font-medium">{t("form.waiver")}</p>
@@ -166,7 +169,7 @@ export function CalculatorInputs({
               value={Math.round(state.commissionRate * 10000) / 100}
               onChange={(e) => state.setCommissionOverride(toSafeNumber(e.target.value) / 100)}
             />
-            <Hint>{commissionRangeNote(c.code, lang, c.commission.rangeNote)}</Hint>
+            <Hint>{commissionRangeNote(c.code, lang, c.commissionRangeNote)}</Hint>
           </Field>
         </CardContent>
       </Card>
@@ -196,7 +199,7 @@ export function CalculatorInputs({
             />
             <Hint>
               {fill(t("form.dutyHint"), {
-                default: (getDefaultDutyRate(c) * 100).toFixed(0),
+                default: (c.defaultDutyRate * 100).toFixed(0),
                 min: (c.dutyRateRange[0] * 100).toFixed(0),
                 max: (c.dutyRateRange[1] * 100).toFixed(0),
               })}
@@ -327,22 +330,51 @@ export function CalculatorResults({ state }: { state: CalculatorState }) {
   const { t, lang } = useI18n();
   const c = state.currentCountry;
   const result = state.result;
+  const boot = (
+    <>
+      <BootJson
+        id="boot-markets"
+        value={
+          state.markets.length
+            ? {
+                dataVersion: state.dataVersion,
+                markets: state.markets,
+                ...(state.fxUpdatedAt ? { fxUpdatedAt: state.fxUpdatedAt } : {}),
+              }
+            : null
+        }
+      />
+      <BootJson id="boot-result" value={result} />
+    </>
+  );
+  if (!c) {
+    return <p className="text-sm text-muted-foreground">{t("common.loading")}</p>;
+  }
 
   if (!result) {
+    const waiting = state.calcLoading || state.marketsLoading;
     return (
-      <Card className="border-destructive/30 bg-destructive/5">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-destructive">
-            <AlertCircle className="h-5 w-5" />
-            {t("result.impossible")}
-          </CardTitle>
-        </CardHeader>
-      </Card>
+      <>
+        {boot}
+        {waiting ? (
+          <p className="text-sm text-muted-foreground">{t("common.loading")}</p>
+        ) : (
+          <Card className="border-destructive/30 bg-destructive/5">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-destructive">
+                <AlertCircle className="h-5 w-5" />
+                {t("result.impossible")}
+              </CardTitle>
+            </CardHeader>
+          </Card>
+        )}
+      </>
     );
   }
 
   return (
     <div className="space-y-5">
+      {boot}
       <Card className="shadow-md border-primary/25 animate-rise-in overflow-hidden">
         <div className="h-1.5 bg-[linear-gradient(90deg,#0f6b5c,#c8f06a)]" />
         <CardHeader>
@@ -454,7 +486,7 @@ export function CalculatorResults({ state }: { state: CalculatorState }) {
                 <FeeRow key={fee.key} label={feeLabel(fee.key, lang, fee.label)} amount={fee.amount} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
               ))}
               {result.platformFees.transaction > 0 && (
-                <FeeRow label={`${t("workbench.transaction")} (${(c.transactionFee.rate * 100).toFixed(2)}%)`} amount={result.platformFees.transaction} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
+                <FeeRow label={t("workbench.transaction")} amount={result.platformFees.transaction} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />
               )}
               {result.platformFees.fixedFees.map((fee) => (
                 <FeeRow key={fee.key} label={feeLabel(fee.key, lang, fee.label)} amount={fee.amount} symbol={c.currencySymbol} rate={c.exchangeRateToCNY} />

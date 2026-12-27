@@ -2,18 +2,25 @@ import { SiteShell } from "@/components/layout/SiteShell";
 import { PageMeta } from "@/components/seo/PageMeta";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { toSafeNumber } from "@/hooks/useCalculatorState";
+import { useMarkets } from "@/hooks/useMarkets";
 import { track } from "@/lib/analytics";
-import { COUNTRIES, COUNTRY_LIST, getDefaultCommissionRate, getDefaultDutyRate, type Category } from "@/lib/countryConfig";
 import { marketName } from "@/lib/countryCopy";
 import { useI18n } from "@/lib/i18n";
-import { calculatePricing, type TaxMode } from "@/lib/pricing";
+import { apiBatch } from "@/lib/pricingApi";
+import type { Category, TaxMode } from "@/lib/pricingTypes";
 import { fill } from "@/lib/resultFeedback";
 import { batchPath } from "@/lib/routes";
-import { Download } from "lucide-react";
+import { AlertCircle, Download } from "lucide-react";
 import { useMemo, useState } from "react";
+
+/** 服务端 /api/batch 的单次上限，前端提前拦截并给出清晰提示 */
+const MAX_BATCH_ITEMS = 200;
 
 type BatchRow = {
   line: number;
@@ -23,21 +30,30 @@ type BatchRow = {
   retail?: number;
   profit?: number;
   ok: boolean;
-  error?: string;
+  error?: "invalid" | "fees";
 };
 
 export default function BatchCalculator() {
   const { lang, t } = useI18n();
+  const { markets, byCode } = useMarkets();
   const [countryCode, setCountryCode] = useState("TH");
   const [category, setCategory] = useState<Category>("other");
   const [taxMode, setTaxMode] = useState<TaxMode>("crossborder");
+  const [isBXP, setIsBXP] = useState(true);
+  const [returnRate, setReturnRate] = useState(0.05);
+  const [creatorCommissionRate, setCreatorCommissionRate] = useState(0);
+  const [adSpendRate, setAdSpendRate] = useState(0);
   const [text, setText] = useState("20, 5.5, 30\n25, 6, 35\n18, 5, 25");
   const [rows, setRows] = useState<BatchRow[]>([]);
+  const [runError, setRunError] = useState<string | null>(null);
+  const [running, setRunning] = useState(false);
 
-  const c = COUNTRIES[countryCode];
+  const c = byCode(countryCode);
 
-  const run = () => {
-    const next: BatchRow[] = text
+  const run = async () => {
+    if (!c) return;
+    setRunError(null);
+    const parsed = text
       .split(/\n+/)
       .map((line) => line.trim())
       .filter(Boolean)
@@ -47,47 +63,72 @@ export default function BatchCalculator() {
         const logistics = parts[1] ?? 0;
         const marginPct = parts[2] ?? 30;
         if (![purchase, logistics, marginPct].every((n) => Number.isFinite(n) && n >= 0)) {
-          return { line: idx + 1, purchase: 0, logistics: 0, margin: 0, ok: false, error: "invalid" };
+          return { line: idx + 1, purchase: 0, logistics: 0, margin: 0, ok: false as const, error: "invalid" as const };
         }
-        // 批量页简化假设：政策默认关税、退货 5%、BXP 开、达人/广告 0（细调请用单国页）
-        const result = calculatePricing({
-          countryCode,
-          purchaseCost: purchase / c.exchangeRateToCNY,
-          logisticsCost: logistics / c.exchangeRateToCNY,
-          category,
-          commissionRate: getDefaultCommissionRate(c, category, true),
-          dutyRate: getDefaultDutyRate(c),
-          targetProfitRate: marginPct / 100,
-          platformSubsidy: 0,
-          sellerDiscount: 0,
-          isBXP: true,
-          applyFixedFeeWaiver: false,
-          taxMode,
-          returnRate: 0.05,
-          creatorCommissionRate: 0,
-          adSpendRate: 0,
-        });
-        if (!result) return { line: idx + 1, purchase, logistics, margin: marginPct, ok: false, error: "fees" };
+        return { line: idx + 1, purchase, logistics, margin: marginPct, ok: true as const };
+      });
+
+    const valid = parsed.filter((r) => r.ok);
+    // 超过单次 200 行上限时直接提示分批，避免后端返回 400 后误显示每行都「费率过高」
+    if (valid.length > MAX_BATCH_ITEMS) {
+      setRunError(fill(t("batch.errorTooMany"), { count: String(valid.length) }));
+      return;
+    }
+
+    setRunning(true);
+    const items = valid.map((r) => ({
+      id: r.line,
+      countryCode,
+      purchaseCostCNY: r.purchase,
+      logisticsCostCNY: r.logistics,
+      category,
+      targetProfitRate: r.margin / 100,
+      platformSubsidy: 0,
+      sellerDiscount: 0,
+      isBXP: c.hasBXP ? isBXP : false,
+      applyFixedFeeWaiver: false,
+      taxMode,
+      returnRate,
+      creatorCommissionRate,
+      adSpendRate,
+    }));
+
+    try {
+      const results = items.length ? await apiBatch(items) : [];
+      const next: BatchRow[] = parsed.map((r) => {
+        if (!r.ok) {
+          return { line: r.line, purchase: r.purchase, logistics: r.logistics, margin: r.margin, ok: false, error: "invalid" };
+        }
+        const hit = results.find((x) => Number(x.id) === r.line);
+        if (!hit?.ok || !hit.result) {
+          return { line: r.line, purchase: r.purchase, logistics: r.logistics, margin: r.margin, ok: false, error: "fees" };
+        }
         return {
-          line: idx + 1,
-          purchase,
-          logistics,
-          margin: marginPct,
+          line: r.line,
+          purchase: r.purchase,
+          logistics: r.logistics,
+          margin: r.margin,
           ok: true,
-          retail: result.retailPrice,
-          profit: result.revenue.actualProfit,
+          retail: hit.result.retailPrice,
+          profit: hit.result.returnLoss.adjustedProfit,
         };
       });
-    setRows(next);
-    track("batch_calculation_start", {
-      country: countryCode,
-      rows: next.length,
-      ok_rows: next.filter((r) => r.ok).length,
-    });
+      setRows(next);
+      track("batch_calculation_start", {
+        country: countryCode,
+        rows: next.length,
+        ok_rows: next.filter((r) => r.ok).length,
+      });
+    } catch {
+      setRunError(t("batch.errorRequest"));
+    } finally {
+      setRunning(false);
+    }
   };
 
   const exportCsv = () => {
-    const header = "line,purchase_cny,logistics_cny,margin_pct,retail_local,profit_local,retail_cny\n";
+    if (!c) return;
+    const header = "line,purchase_cny,logistics_cny,margin_pct,retail_local,adjusted_profit_local,retail_cny\n";
     const body = rows
       .map((r) =>
         [
@@ -121,9 +162,11 @@ export default function BatchCalculator() {
         <div>
           <h1 className="font-display text-3xl font-semibold">{t("batch.title")}</h1>
           <p className="text-muted-foreground mt-1">{t("batch.sub")}</p>
-          <p className="text-xs text-muted-foreground mt-2">
-            {fill(t("batch.assumptions"), { duty: (getDefaultDutyRate(c) * 100).toFixed(0) })}
-          </p>
+          {c && (
+            <p className="text-xs text-muted-foreground mt-2">
+              {fill(t("batch.assumptions"), { duty: (c.defaultDutyRate * 100).toFixed(0) })}
+            </p>
+          )}
         </div>
 
         <Card>
@@ -137,7 +180,7 @@ export default function BatchCalculator() {
                 <Select value={countryCode} onValueChange={setCountryCode}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {COUNTRY_LIST.map((country) => (
+                    {markets.map((country) => (
                       <SelectItem key={country.code} value={country.code}>
                         {marketName(country.code, lang, lang === "zh" ? country.nameCN : country.name)}
                       </SelectItem>
@@ -166,10 +209,60 @@ export default function BatchCalculator() {
                 </Select>
               </div>
             </div>
+            <div className="grid md:grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label>{t("form.return")}</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  max={99}
+                  step={0.5}
+                  value={Math.round(returnRate * 10000) / 100}
+                  onChange={(e) => setReturnRate(Math.min(toSafeNumber(e.target.value) / 100, 0.99))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>{t("form.creator")}</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  step={0.5}
+                  value={Math.round(creatorCommissionRate * 10000) / 100}
+                  onChange={(e) => setCreatorCommissionRate(toSafeNumber(e.target.value) / 100)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>{t("form.ads")}</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  step={0.5}
+                  value={Math.round(adSpendRate * 10000) / 100}
+                  onChange={(e) => setAdSpendRate(toSafeNumber(e.target.value) / 100)}
+                />
+              </div>
+            </div>
+            {c?.hasBXP && (
+              <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-secondary/40 p-3">
+                <div>
+                  <p className="text-sm font-medium">{t("form.bxp")}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">{t("form.bxpHint")}</p>
+                </div>
+                <Switch checked={isBXP} onCheckedChange={setIsBXP} />
+              </div>
+            )}
             <Textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} className="font-mono text-sm" />
+            {runError && (
+              <div className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{runError}</span>
+              </div>
+            )}
             <div className="flex flex-wrap gap-2">
-              <Button onClick={run}>{t("batch.run")}</Button>
-              <Button variant="outline" disabled={!rows.length} onClick={exportCsv}>
+              <Button onClick={run} disabled={running || !c}>
+                {running ? t("common.loading") : t("batch.run")}
+              </Button>
+              <Button variant="outline" disabled={!rows.length || !c} onClick={exportCsv}>
                 <Download className="h-4 w-4 mr-1.5" />
                 {t("batch.export")}
               </Button>
@@ -182,7 +275,7 @@ export default function BatchCalculator() {
           </CardContent>
         </Card>
 
-        {rows.length > 0 && (
+        {rows.length > 0 && c && (
           <div className="overflow-x-auto rounded-lg border bg-card">
             <table className="w-full text-sm">
               <thead>
@@ -193,7 +286,7 @@ export default function BatchCalculator() {
                   <th className="p-3 text-right">{t("form.profit")}</th>
                   <th className="p-3 text-right">{t("result.retail")}</th>
                   <th className="p-3 text-right">≈ ¥</th>
-                  <th className="p-3 text-right">{t("result.profit")}</th>
+                  <th className="p-3 text-right">{t("result.adjusted")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -205,12 +298,20 @@ export default function BatchCalculator() {
                     <td className="p-3 text-right font-mono-num">{r.margin}%</td>
                     {r.ok ? (
                       <>
-                        <td className="p-3 text-right font-mono-num">{c.currencySymbol}{r.retail!.toFixed(2)}</td>
+                        <td className="p-3 text-right font-mono-num">
+                          {c.currencySymbol}
+                          {r.retail!.toFixed(2)}
+                        </td>
                         <td className="p-3 text-right font-mono-num">{(r.retail! * c.exchangeRateToCNY).toFixed(2)}</td>
-                        <td className="p-3 text-right font-mono-num">{c.currencySymbol}{r.profit!.toFixed(2)}</td>
+                        <td className="p-3 text-right font-mono-num">
+                          {c.currencySymbol}
+                          {r.profit!.toFixed(2)}
+                        </td>
                       </>
                     ) : (
-                      <td colSpan={3} className="p-3 text-right text-destructive">{t("result.impossible")}</td>
+                      <td colSpan={3} className="p-3 text-right text-destructive">
+                        {r.error === "invalid" ? t("batch.invalidRow") : t("result.impossible")}
+                      </td>
                     )}
                   </tr>
                 ))}

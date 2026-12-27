@@ -6,7 +6,6 @@
 export const LANGS = ["zh", "en", "th", "vi", "fil", "ms", "id"];
 export const MARKET_SLUGS = ["th", "vn", "ph", "my", "sg", "id"];
 export const FEATURE_SUFFIXES = [
-  "sea-calculator",
   "multi-country",
   "profit-reverse",
   "roi-analysis",

@@ -131,17 +131,17 @@ function evaluateAtPrice(P: number, input: PricingInput, config: CountryConfig):
   const actualProfit = actualRevenue - totalCost;
   const profitRate = totalCost > 0 ? actualProfit / totalCost : 0;
   const returnRate = input.returnRate;
-  const returnCost = actualRevenue * returnRate;
+  // 延续净收入比例估算退货损失，但广告费已经发生，不能随退货退回。
+  const revenueWithoutAds = actualRevenue + adSpend;
+  const returnCost = revenueWithoutAds * returnRate;
   const adjustedProfit = actualProfit - returnCost;
 
   /**
-   * 保本 ROAS：假设广告为 0 时，扣完平台费/达人/退货后的单件贡献。
-   * 不能简单用 adjustedProfit + adSpend，因为退货损失按「扣广告后的收入」算，
-   * 加回整笔广告会高估贡献（有退货时会偏乐观）。
+   * 退货后利润 = 广告清零后的贡献 - 已发生广告费。
+   * 最大广告预算就是广告清零后的贡献；用该预算代回时利润恰好为零。
+   * ROAS 分子沿用含税零售价（退货前、卖家折扣前），与 adSpendRate 一致。
    */
-  const revenueWithoutAds = actualRevenue + adSpend;
-  const profitWithoutAds = actualProfit + adSpend;
-  const maxAdBudget = profitWithoutAds - revenueWithoutAds * returnRate;
+  const maxAdBudget = adjustedProfit + adSpend;
   const breakEvenRoas = maxAdBudget > 0 ? P / maxAdBudget : Number.POSITIVE_INFINITY;
 
   return {
@@ -213,6 +213,6 @@ export function analyzeRoi(input: PricingInput & { retailPrice: number }) {
   const withAds = evaluatePricing(input);
   // 与 evaluateAtPrice.breakEvenRoas 同一口径：广告清零后的调整后贡献
   const maxAdBudget = Math.max(base.returnLoss.adjustedProfit, 0);
-  const breakEvenRoas = withAds?.breakEvenRoas ?? (maxAdBudget > 0 ? input.retailPrice / maxAdBudget : Number.POSITIVE_INFINITY);
+  const breakEvenRoas = base.breakEvenRoas;
   return { base, withAds, maxAdBudget, breakEvenRoas };
 }

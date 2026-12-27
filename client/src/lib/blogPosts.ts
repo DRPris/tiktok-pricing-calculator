@@ -482,8 +482,8 @@ const POSTS: BlogPost[] = [
       {
         type: "p",
         text: {
-          zh: "旧站路径里有 /us-calculator、/uk-calculator、/de-calculator 这些页面。四个多月里每个市场只有十几次浏览，而且费率原文没留下，所以这次没有恢复。下面是六个仍在计算器里的市场，数字是 2026-11-29 的默认档，不是该类目的全部费率。",
-          en: "The old paths included /us-calculator, /uk-calculator, /de-calculator and the rest. Each of those markets had only a handful of views over four months, and the fee sheets were not recovered, so they are not back. Below are the six markets the calculator still runs. Figures are the 29 Nov 2026 defaults, not every category.",
+          zh: "旧站路径里有 /us-calculator、/uk-calculator、/de-calculator 这些页面。四个多月里每个市场只有十几次浏览，而且费率原文没留下，所以这次没有恢复。下面是六个仍在计算器里的市场，数字是 2026-12-26 核对的默认档（新加坡含 12 月 28 日生效的新表），不是该类目的全部费率。",
+          en: "The old paths included /us-calculator, /uk-calculator, /de-calculator and the rest. Each of those markets had only a handful of views over four months, and the fee sheets were not recovered, so they are not back. Below are the six markets the calculator still runs. Figures are the 26 Dec 2026 defaults (including Singapore's 28 Dec rate table), not every category.",
         },
       },
       {
@@ -510,8 +510,8 @@ const POSTS: BlogPost[] = [
             en: "Malaysia: non-BXP electronics about 12.96%, other about 15.99%. Transaction fee 3.78%. Platform support RM0.54. BXP commission is lower, plus a 4.86% service fee capped at RM54. SST is estimated at 8%.",
           },
           {
-            zh: "新加坡：标准佣金 9.81%，BXP 7.085%。交易手续费 3.27%。BXP 服务费计算器取 5.45%（官方范围 3.27%–5.45%，封顶 S$30）。GST 9%。",
-            en: "Singapore: standard commission 9.81%, BXP 7.085%. Transaction fee 3.27%. The calculator uses 5.45% for the BXP service fee (the published range is 3.27%–5.45%, cap S$30). GST 9%.",
+            zh: "新加坡：2026-12-28 起多数类目及默认标准佣金 11.99%，BXP 8.72%（部分类目更低）。交易手续费 3.27%。BXP 服务费计算器取 5.45%（官方范围 3.27%–5.45%，封顶 S$30）。GST 9%。",
+            en: "Singapore: from 28 Dec 2026 most categories & default standard commission are 11.99%, BXP 8.72% (some categories lower). Transaction fee 3.27%. The calculator uses 5.45% for the BXP service fee (the published range is 3.27%–5.45%, cap S$30). GST 9%.",
           },
           {
             zh: "印尼：电子默认佣金 4%，其他 9%，另加动态佣金 3% / 8%（封顶 Rp60,000）。没有单独的百分比交易手续费。订单处理费 Rp1,250。PPN 11%。",
