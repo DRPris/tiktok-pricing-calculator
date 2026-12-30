@@ -8,6 +8,7 @@
  * 非中文语言读英文版（旧站这几篇本身就是英文网址）。
  */
 import type { Lang } from "./siteMap";
+import { FEE_CHANGES_DECEMBER_2026 } from "./feeChangesDecember2026";
 
 /** 一段中文 + 一段英文。其他语言回退到英文。 */
 export type Localized = { zh: string; en: string };
@@ -16,7 +17,8 @@ export type BlogBlock =
   | { type: "h2"; text: Localized }
   | { type: "p"; text: Localized }
   | { type: "ul"; items: Localized[] }
-  | { type: "note"; text: Localized };
+  | { type: "note"; text: Localized }
+  | { type: "links"; items: { label: Localized; url: string; download?: boolean }[] };
 
 /** 文末按钮跳到哪个工具页 */
 export type BlogTool = "sea" | "roi" | "reverse" | "multi" | "th" | "ph";
@@ -26,10 +28,13 @@ export type BlogPost = {
   title: Localized;
   description: Localized;
   tool: BlogTool;
+  /** 新文章的核对日期；旧文章未填写时沿用原有提示 */
+  updatedAt?: string;
   blocks: BlogBlock[];
 };
 
 export const BLOG_SLUGS = [
+  "southeast-asia-tiktok-shop-fee-changes-december-2026",
   "thailand-fee-change-april-2026",
   "how-to-set-tiktok-shop-selling-price",
   "marketplace-vs-mall-philippines",
@@ -57,6 +62,7 @@ export function isBlogSlug(value: string): value is BlogSlug {
 }
 
 const POSTS: BlogPost[] = [
+  FEE_CHANGES_DECEMBER_2026,
   {
     slug: "thailand-fee-change-april-2026",
     tool: "th",
@@ -101,16 +107,16 @@ const POSTS: BlogPost[] = [
         type: "ul",
         items: [
           {
-            zh: "佣金：电子和其他类目默认都按 10.70%。你的类目如果在低费率表里，在计算器里改掉这个百分比。",
-            en: "Commission: both electronics and other categories default to 10.70%. If your category is on the lower table, type that percent into the calculator.",
+            zh: "佣金：电子和其他类目默认都按 10.70%。部分服装、箱包和服饰配件为 11.77%；如果你的类目费率不同，请在计算器里修改。",
+            en: "Commission: both electronics and other categories default to 10.70%. Some clothing, bags and fashion accessories pay 11.77%. If your category has a different rate, change it in the calculator.",
           },
           {
             zh: "交易手续费 3.21%，基数含平台补贴。",
             en: "Transaction fee 3.21%, and the base includes platform subsidies.",
           },
           {
-            zh: "电商增长服务费：电子 6.96%，其他 8.03%，每件最多 199 泰铢。近 30 天 GMV 低于 10,000 泰铢的普通店，降为 6.42% / 7.49%。",
-            en: "Commerce growth fee: 6.96% electronics, 8.03% other, max 199 baht per item. Marketplace shops under 10,000 baht GMV in 30 days pay 6.42% / 7.49%.",
+            zh: "电商增长服务费：电子 6.96%，其他 8.03%，每件最多 199 泰铢。近 30 天 GMV 低于 10,000 泰铢的泰国本土普通店，降为 6.42% / 7.49%。",
+            en: "Commerce growth fee: 6.96% electronics, 8.03% other, max 199 baht per item. Thai local marketplace shops under 10,000 baht GMV in 30 days pay 6.42% / 7.49%.",
           },
           {
             zh: "平台基础设施费每单 1.07 泰铢。过去 30 天订单量在 1–100 单可以免。",
@@ -454,8 +460,8 @@ const POSTS: BlogPost[] = [
       {
         type: "p",
         text: {
-          zh: "银饰单价常常高过日用小商品。泰国增长服务费每件 199 泰铢封顶，新加坡部分类目佣金每件封顶 S$30，马来西亚 BXP 服务费每件封顶 RM54，印尼动态佣金每件封顶 Rp60,000。封顶生效之后，费率不再随售价线性涨，利润率会比「售价 × 百分比」好看。计算器已经按这些封顶处理，手算时别忘了。",
-          en: "Silver often costs more than a small everyday item. Thailand caps the growth fee at 199 baht per item, some Singapore categories cap commission at S$30, Malaysia caps the BXP service fee at RM54, and Indonesia caps dynamic commission at Rp60,000. After the cap, the fee stops rising in a straight line with price, so the margin is better than price × percent. The calculator applies these caps. A hand calculation that forgets them is wrong.",
+          zh: "银饰单价常常高过日用小商品。泰国增长服务费每件 199 泰铢封顶，新加坡电子类佣金从 2026-12-28 起每件封顶 S$50，马来西亚 BXP 服务费每件封顶 RM54，印尼动态佣金每件封顶 Rp60,000。封顶生效之后，费率不再随售价线性涨，利润率会比「售价 × 百分比」好看。计算器已经按这些封顶处理，手算时别忘了。",
+          en: "Silver often costs more than a small everyday item. Thailand caps the growth fee at 199 baht per item, Singapore caps electronics commission at S$50 from 28 Dec 2026, Malaysia caps the BXP service fee at RM54, and Indonesia caps dynamic commission at Rp60,000. After the cap, the fee stops rising in a straight line with price, so the margin is better than price × percent. The calculator applies these caps. A hand calculation that forgets them is wrong.",
         },
       },
       {
@@ -482,8 +488,8 @@ const POSTS: BlogPost[] = [
       {
         type: "p",
         text: {
-          zh: "旧站路径里有 /us-calculator、/uk-calculator、/de-calculator 这些页面。四个多月里每个市场只有十几次浏览，而且费率原文没留下，所以这次没有恢复。下面是六个仍在计算器里的市场，数字是 2026-12-26 核对的默认档（新加坡含 12 月 28 日生效的新表），不是该类目的全部费率。",
-          en: "The old paths included /us-calculator, /uk-calculator, /de-calculator and the rest. Each of those markets had only a handful of views over four months, and the fee sheets were not recovered, so they are not back. Below are the six markets the calculator still runs. Figures are the 26 Dec 2026 defaults (including Singapore's 28 Dec rate table), not every category.",
+          zh: "旧站路径里有 /us-calculator、/uk-calculator、/de-calculator 这些页面。四个多月里每个市场只有十几次浏览，而且费率原文没留下，所以这次没有恢复。下面是六个仍在计算器里的市场，数字是 2026-12-27 核对的默认档（新加坡含 12 月 28 日生效的新表），不是该类目的全部费率。",
+          en: "The old paths included /us-calculator, /uk-calculator, /de-calculator and the rest. Each of those markets had only a handful of views over four months, and the fee sheets were not recovered, so they are not back. Below are the six markets the calculator still runs. Figures are the 27 Dec 2026 defaults (including Singapore's 28 Dec rate table), not every category.",
         },
       },
       {
@@ -502,20 +508,20 @@ const POSTS: BlogPost[] = [
             en: "Vietnam: electronics commission defaults to 8%, other to 14% (real range is about 1.5%–16%). Transaction fee 6%. Order processing 3,000 dong. VAT defaults to 10%.",
           },
           {
-            zh: "菲律宾：电子 6.1%，其他 7.3%。交易手续费 2.24%。运费服务费 5.5%（封顶 ₱100），卖家增长费 1% / 1.5%，订单处理费 ₱5。增值税 12%。",
-            en: "Philippines: electronics 6.1%, other 7.3%. Transaction fee 2.24%. Shipping service fee 5.5% capped at ₱100, seller growth fee 1% / 1.5%, order processing ₱5. VAT 12%.",
+            zh: "菲律宾：电子 6.1%，其他 7.3%。交易手续费 2.24%（基数为商家折扣后价格加买家支付的运费）。运费服务费 5.5%（封顶 ₱100），卖家增长费 1% / 1.5%，订单处理费 ₱5。增值税 12%。",
+            en: "Philippines: electronics 6.1%, other 7.3%. Transaction fee 2.24% of the price after seller discount plus buyer-paid shipping. Shipping service fee 5.5% capped at ₱100, seller growth fee 1% / 1.5%, order processing ₱5. VAT 12%.",
           },
           {
             zh: "马来西亚：非 BXP 电子约 12.96%，其他约 15.99%。交易手续费 3.78%。平台支持费 RM0.54。BXP 佣金更低，但另收 4.86% 服务费（封顶 RM54）。SST 默认按 8% 估算。",
             en: "Malaysia: non-BXP electronics about 12.96%, other about 15.99%. Transaction fee 3.78%. Platform support RM0.54. BXP commission is lower, plus a 4.86% service fee capped at RM54. SST is estimated at 8%.",
           },
           {
-            zh: "新加坡：2026-12-28 起多数类目及默认标准佣金 11.99%，BXP 8.72%（部分类目更低）。交易手续费 3.27%。BXP 服务费计算器取 5.45%（官方范围 3.27%–5.45%，封顶 S$30）。GST 9%。",
-            en: "Singapore: from 28 Dec 2026 most categories & default standard commission are 11.99%, BXP 8.72% (some categories lower). Transaction fee 3.27%. The calculator uses 5.45% for the BXP service fee (the published range is 3.27%–5.45%, cap S$30). GST 9%.",
+            zh: "新加坡：2026-12-28 起多数类目及默认标准佣金 11.99%，BXP 8.72%（部分类目更低）。交易手续费 3.27%。电子类平台佣金每件封顶 S$50。BXP 服务费电子类 3.27%，其他类目 5.45%（封顶 S$30）。GST 9%。",
+            en: "Singapore: from 28 Dec 2026 most categories & default standard commission are 11.99%, BXP 8.72% (some categories lower). Transaction fee 3.27%. Electronics platform commission is capped at S$50 per item. The BXP service fee is 3.27% for electronics and 5.45% for other categories (cap S$30). GST 9%.",
           },
           {
-            zh: "印尼：电子默认佣金 4%，其他 9%，另加动态佣金 3% / 8%（封顶 Rp60,000）。没有单独的百分比交易手续费。订单处理费 Rp1,250。PPN 11%。",
-            en: "Indonesia: electronics commission defaults to 4%, other to 9%, plus dynamic commission of 3% / 8% capped at Rp60,000. There is no separate percent transaction fee. Order processing Rp1,250. PPN 11%.",
+            zh: "印尼：电子默认佣金 10%（手机配件），其他 9.25%（服饰美妆），另加动态佣金 3% / 8%（封顶 Rp60,000）。没有单独的百分比交易手续费。订单处理费 Rp1,250。PPN 11%。",
+            en: "Indonesia: electronics commission defaults to 10% (phone accessories), other to 9.25% (fashion and beauty), plus dynamic commission of 3% / 8% capped at Rp60,000. There is no separate percent transaction fee. Order processing Rp1,250. PPN 11%.",
           },
         ],
       },
@@ -583,8 +589,8 @@ const POSTS: BlogPost[] = [
             en: "Malaysia's BXP service fee is 4.86% in the calculator on a normal day and 7.02% on a campaign day. Add the gap back when you quote a campaign price, or the price looks too profitable.",
           },
           {
-            zh: "新加坡 BXP 在大促日再加 1.09%（含 9% GST）。计算器取的 5.45% 是平日范围的高值，不是「平日加这 1.09%」之后的数。",
-            en: "Singapore BXP adds another 1.09% on campaign days, GST included. The calculator's 5.45% is the high end of the normal range, not that number plus 1.09%.",
+            zh: "新加坡 BXP 在大促日再加 1.09%（含 9% GST）。计算器按平日费率计算：电子类 3.27%，其他类目 5.45%。",
+            en: "Singapore BXP adds another 1.09% on campaign days, GST included. The calculator uses normal-day rates: 3.27% for electronics and 5.45% for other categories.",
           },
           {
             zh: "达人佣金在大促常常临时加码。高级设置里的达人佣金要改成活动约定，不要沿用日常 8%。",

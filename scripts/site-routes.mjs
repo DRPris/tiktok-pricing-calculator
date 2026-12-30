@@ -14,6 +14,7 @@ export const FEATURE_SUFFIXES = [
 
 /** 与 client/src/lib/siteMap.ts 的 BLOG_SLUGS 保持一致 */
 export const BLOG_SLUGS = [
+  "southeast-asia-tiktok-shop-fee-changes-december-2026",
   "thailand-fee-change-april-2026",
   "how-to-set-tiktok-shop-selling-price",
   "marketplace-vs-mall-philippines",

@@ -62,6 +62,7 @@ export const FEATURE_SUFFIXES = [
  * 原文丢失，正文在 blogPosts.ts，网址保持不变。
  */
 export const BLOG_SLUGS = [
+  "southeast-asia-tiktok-shop-fee-changes-december-2026",
   "thailand-fee-change-april-2026",
   "how-to-set-tiktok-shop-selling-price",
   "marketplace-vs-mall-philippines",

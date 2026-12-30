@@ -416,6 +416,17 @@ function InputForm({ state }: { state: CalculatorState }) {
                   onChange={(event) => state.setSellerDiscount(toSafeNumber(event.target.value))}
                 />
               </Field>
+              {c.code !== "ID" && (
+                <Field label={`${t("form.buyerShipping")} (${c.currency})`}>
+                  <Input
+                    type="number"
+                    min={0}
+                    step={0.01}
+                    value={state.buyerShipping}
+                    onChange={(e) => state.setBuyerShipping(toSafeNumber(e.target.value))}
+                  />
+                </Field>
+              )}
             </div>
 
             <p className="text-sm font-medium">{t("common.template")}</p>
@@ -679,7 +690,7 @@ function Waterfall({ state }: { state: CalculatorState }) {
           <p className="text-xs text-muted-foreground mt-1">
             {t("result.pretax")} {c.currencySymbol}
             {result.preTaxPrice.toFixed(2)}
-            {(state.sellerDiscount > 0 || state.platformSubsidy > 0) && (
+            {(state.sellerDiscount > 0 || state.platformSubsidy > 0 || (c.code !== "ID" && state.buyerShipping > 0)) && (
               <>
                 {" · "}
                 {t("result.buyer")} {c.currencySymbol}

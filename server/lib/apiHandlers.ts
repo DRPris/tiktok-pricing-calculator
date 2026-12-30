@@ -64,6 +64,8 @@ export type CalculateBody = {
   dutyRate?: number;
   targetProfitRate?: number;
   platformSubsidy?: number;
+  /** 买家支付的运费，本地货币 */
+  buyerShipping?: number;
   sellerDiscount?: number;
   isBXP?: boolean;
   applyFixedFeeWaiver?: boolean;
@@ -156,6 +158,7 @@ export function buildPricingInput(
     dutyRate: Math.max(dutyRate, 0),
     targetProfitRate: Math.max(asFiniteNumber(body.targetProfitRate, 0), 0),
     platformSubsidy: Math.max(asFiniteNumber(body.platformSubsidy, 0), 0),
+    buyerShipping: Math.max(asFiniteNumber(body.buyerShipping, 0), 0),
     sellerDiscount: Math.max(asFiniteNumber(body.sellerDiscount, 0), 0),
     isBXP,
     applyFixedFeeWaiver: Boolean(body.applyFixedFeeWaiver),

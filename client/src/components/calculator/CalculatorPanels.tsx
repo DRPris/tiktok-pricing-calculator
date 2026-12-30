@@ -269,6 +269,17 @@ export function CalculatorInputs({
                 onChange={(e) => state.setSellerDiscount(toSafeNumber(e.target.value))}
               />
             </Field>
+            {c.code !== "ID" && (
+              <Field label={`${t("form.buyerShipping")} (${c.currency})`}>
+                <Input
+                  type="number"
+                  min={0}
+                  step={0.01}
+                  value={state.buyerShipping}
+                  onChange={(e) => state.setBuyerShipping(toSafeNumber(e.target.value))}
+                />
+              </Field>
+            )}
 
             <Separator />
             <p className="text-sm font-medium">{t("common.template")}</p>
@@ -404,7 +415,7 @@ export function CalculatorResults({ state }: { state: CalculatorState }) {
           <Row label={t("result.pretax")}>
             <CurrencyDisplay amount={result.preTaxPrice} currencySymbol={c.currencySymbol} exchangeRateToCNY={c.exchangeRateToCNY} size="lg" />
           </Row>
-          {(state.sellerDiscount > 0 || state.platformSubsidy > 0) && (
+          {(state.sellerDiscount > 0 || state.platformSubsidy > 0 || (c.code !== "ID" && state.buyerShipping > 0)) && (
             <>
               <Separator />
               <Row label={t("result.buyer")}>

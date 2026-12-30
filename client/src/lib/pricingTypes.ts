@@ -96,6 +96,7 @@ export interface CalculateRequest {
   dutyRate?: number;
   targetProfitRate?: number;
   platformSubsidy?: number;
+  buyerShipping?: number;
   sellerDiscount?: number;
   isBXP?: boolean;
   applyFixedFeeWaiver?: boolean;

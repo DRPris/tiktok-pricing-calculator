@@ -33,7 +33,7 @@ export default function BlogArticle() {
     return (
       <SiteShell>
         <PageMeta title={t("blog.missing")} description={t("blog.indexSub")} path={blogPostPath(lang, slug || "missing")} lang={lang} noindex />
-        <div className="container max-w-3xl py-16">
+        <div className="container mx-auto max-w-3xl px-4 py-16">
           <h1 className="font-display text-3xl font-semibold">{t("blog.missing")}</h1>
           <p className="text-muted-foreground mt-3">{t("blog.indexSub")}</p>
           <Button asChild className="mt-6">
@@ -54,12 +54,17 @@ export default function BlogArticle() {
         path={blogPostPath(lang, post.slug)}
         lang={lang}
       />
-      <article className="container max-w-3xl py-10">
+      {/* 居中并保留左右间距，避免手机上的正文贴着屏幕边缘 */}
+      <article className="container mx-auto max-w-3xl px-4 py-10">
         <Link href={blogIndexPath(lang)} className="text-sm text-primary hover:underline">
           {t("blog.back")}
         </Link>
         <h1 className="font-display text-3xl font-semibold mt-4 leading-tight">{pickLocalized(lang, post.title)}</h1>
-        <p className="text-sm text-muted-foreground mt-3">{t("blog.rewritten")}</p>
+        <p className="text-sm text-muted-foreground mt-3">
+          {post.updatedAt
+            ? `${pickLocalized(lang, { zh: "核对日期", en: "Checked on" })}: ${post.updatedAt}`
+            : t("blog.rewritten")}
+        </p>
         <div className="mt-8 space-y-4 text-[15px] leading-7">
           {post.blocks.map((block, index) => {
             if (block.type === "h2") {
@@ -74,6 +79,26 @@ export default function BlogArticle() {
                 <ul key={index} className="list-disc pl-5 space-y-2">
                   {block.items.map((item, itemIndex) => (
                     <li key={itemIndex}>{pickLocalized(lang, item)}</li>
+                  ))}
+                </ul>
+              );
+            }
+            if (block.type === "links") {
+              // 官方来源在新标签页打开，读者可以随时回到文章继续阅读。
+              return (
+                <ul key={index} className="rounded-md border border-border bg-card px-4 py-3 space-y-2 text-sm">
+                  {block.items.map((item) => (
+                    <li key={item.url}>
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        download={item.download ? "" : undefined}
+                        className="text-primary underline underline-offset-2 hover:opacity-80 break-words"
+                      >
+                        {pickLocalized(lang, item.label)}
+                      </a>
+                    </li>
                   ))}
                 </ul>
               );

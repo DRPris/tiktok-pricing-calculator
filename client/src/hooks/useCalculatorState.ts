@@ -46,6 +46,7 @@ export function useCalculatorState(initialCountry = "TH") {
   const [dutyInitialized, setDutyInitialized] = useState(false);
   const [targetProfitRate, setTargetProfitRate] = useState(0.3);
   const [platformSubsidy, setPlatformSubsidy] = useState(0);
+  const [buyerShipping, setBuyerShipping] = useState(0);
   const [sellerDiscount, setSellerDiscount] = useState(0);
   const [isBXP, setIsBXP] = useState(true);
   const [applyFixedFeeWaiver, setApplyFixedFeeWaiver] = useState(false);
@@ -95,6 +96,12 @@ export function useCalculatorState(initialCountry = "TH") {
     }
     if (typeof payload.targetProfitRate === "number") setTargetProfitRate(payload.targetProfitRate);
     if (typeof payload.platformSubsidy === "number") setPlatformSubsidy(payload.platformSubsidy);
+    // 旧分享链接和旧模板没有这个字段，恢复为默认的 0
+    setBuyerShipping(
+      typeof payload.buyerShipping === "number" && Number.isFinite(payload.buyerShipping)
+        ? Math.max(payload.buyerShipping, 0)
+        : 0
+    );
     if (typeof payload.sellerDiscount === "number") setSellerDiscount(payload.sellerDiscount);
     if (typeof payload.isBXP === "boolean") setIsBXP(payload.isBXP);
     if (typeof payload.applyFixedFeeWaiver === "boolean") setApplyFixedFeeWaiver(payload.applyFixedFeeWaiver);
@@ -184,6 +191,7 @@ export function useCalculatorState(initialCountry = "TH") {
       dutyRate,
       targetProfitRate,
       platformSubsidy,
+      buyerShipping,
       sellerDiscount,
       isBXP,
       applyFixedFeeWaiver,
@@ -201,6 +209,7 @@ export function useCalculatorState(initialCountry = "TH") {
       dutyRate,
       targetProfitRate,
       platformSubsidy,
+      buyerShipping,
       sellerDiscount,
       isBXP,
       applyFixedFeeWaiver,
@@ -266,6 +275,7 @@ export function useCalculatorState(initialCountry = "TH") {
     dutyRate,
     targetProfitRate,
     platformSubsidy,
+    buyerShipping,
     sellerDiscount,
     isBXP,
     applyFixedFeeWaiver,
@@ -287,6 +297,7 @@ export function useCalculatorState(initialCountry = "TH") {
     setCreatorCommissionRate(0.08);
     setAdSpendRate(0.1);
     setPlatformSubsidy(0);
+    setBuyerShipping(0);
     setSellerDiscount(0);
     setShowAdvanced(true);
     track("sample_data_used", { country: countryCode });
@@ -318,6 +329,8 @@ export function useCalculatorState(initialCountry = "TH") {
     setTargetProfitRate: touch(setTargetProfitRate),
     platformSubsidy,
     setPlatformSubsidy: touch(setPlatformSubsidy),
+    buyerShipping,
+    setBuyerShipping: touch(setBuyerShipping),
     sellerDiscount,
     setSellerDiscount: touch(setSellerDiscount),
     isBXP,

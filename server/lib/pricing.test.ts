@@ -76,3 +76,55 @@ test("loss-making and fully returned orders have no available ad budget", () => 
   assert.ok(roi.base.returnLoss.adjustedProfit < 0);
   assert.equal(calculatePricing(input), null);
 });
+
+test("transaction fees include platform subsidies and buyer-paid shipping", () => {
+  const rates: Record<string, number> = { TH: 0.0321, VN: 0.06, PH: 0.0224, MY: 0.0378, SG: 0.0327, ID: 0 };
+  for (const [countryCode, rate] of Object.entries(rates)) {
+    const input = buildPricingInput({
+      ...request, countryCode, platformSubsidy: 50, sellerDiscount: 50, buyerShipping: 60,
+    });
+    assert.ok(!("error" in input));
+    const result = evaluatePricing({ ...input, retailPrice: 1000 });
+    assert.ok(result);
+    near(result.platformFees.transaction, (950 + 60) * rate);
+
+    // 负数运费按 0 处理，未填写时保持默认 0
+    const negative = buildPricingInput({ ...request, countryCode, buyerShipping: -10 });
+    assert.ok(!("error" in negative));
+    near(negative.buyerShipping ?? 0, 0);
+  }
+});
+
+test("Singapore electronics commission and BXP fees follow category rules", () => {
+  for (const isBXP of [false, true]) {
+    const input = buildPricingInput({ ...request, countryCode: "SG", category: "electronics", isBXP });
+    assert.ok(!("error" in input));
+    const high = evaluatePricing({ ...input, retailPrice: 1000 });
+    const low = evaluatePricing({ ...input, retailPrice: 100 });
+    assert.ok(high && low);
+    near(high.platformFees.commission, 50);
+    near(low.platformFees.commission, 100 * (isBXP ? 0.0872 : 0.1199));
+    if (isBXP) {
+      near(low.platformFees.percentFees[0].amount, 3.27);
+      near(high.platformFees.percentFees[0].amount, 30);
+    }
+    const priced = calculatePricing({ ...input, purchaseCost: 800 });
+    assert.ok(priced);
+    near(priced.platformFees.commission, 50);
+    near(priced.returnLoss.adjustedProfitRate, 0.3);
+  }
+  const other = buildPricingInput({ ...request, countryCode: "SG", category: "other", isBXP: true });
+  assert.ok(!("error" in other));
+  const result = evaluatePricing({ ...other, retailPrice: 1000 });
+  assert.ok(result);
+  near(result.platformFees.commission, 87.2);
+  near(result.platformFees.percentFees[0].amount, 30);
+});
+
+test("Indonesia default commissions use the published category rates", () => {
+  for (const [category, expected] of [["electronics", 0.10], ["other", 0.0925]] as const) {
+    const input = buildPricingInput({ ...request, countryCode: "ID", category });
+    assert.ok(!("error" in input));
+    near(input.commissionRate, expected);
+  }
+});

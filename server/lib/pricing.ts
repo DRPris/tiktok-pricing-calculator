@@ -27,6 +27,8 @@ export interface PricingInput {
   /** 目标利润率（按成本）；倒推模式下可忽略 */
   targetProfitRate: number;
   platformSubsidy: number;
+  /** 买家额外支付的运费（本地货币），只计入交易手续费基数；默认 0 */
+  buyerShipping?: number;
   sellerDiscount: number;
   isBXP: boolean;
   applyFixedFeeWaiver: boolean;
@@ -91,7 +93,9 @@ function evaluateAtPrice(P: number, input: PricingInput, config: CountryConfig):
   const vatRate = config.vatRate;
   const discountedPrice = Math.max(P - sellerDiscount, 0);
 
-  const commission = discountedPrice * commissionRate;
+  // 部分国家的平台佣金有每件上限，例如新加坡电子类 S$50
+  const commissionCap = config.commission.capPerItem?.[category] ?? Infinity;
+  const commission = Math.min(discountedPrice * commissionRate, commissionCap);
   const percentFees: FeeLine[] = getActivePercentFees(config, input.isBXP).map((fee) => ({
     key: fee.key,
     label: fee.label,
@@ -101,7 +105,9 @@ function evaluateAtPrice(P: number, input: PricingInput, config: CountryConfig):
   const transactionBase = config.transactionFee.includesPlatformDiscount
     ? discountedPrice
     : Math.max(discountedPrice - platformSubsidy, 0);
-  const transaction = transactionBase * config.transactionFee.rate;
+  // 官方交易手续费还包含买家支付的运费；运费本身视为转付给物流方，不计入商品收入
+  const buyerShipping = config.transactionFee.rate > 0 ? Math.max(input.buyerShipping ?? 0, 0) : 0;
+  const transaction = (transactionBase + buyerShipping) * config.transactionFee.rate;
 
   const fixedFees: FeeLine[] = config.fixedFees.map((fee) => ({
     key: fee.key,
@@ -148,7 +154,7 @@ function evaluateAtPrice(P: number, input: PricingInput, config: CountryConfig):
     retailPrice: P,
     preTaxPrice: P / (1 + vatRate),
     discountedPrice,
-    buyerPays: Math.max(P - sellerDiscount - platformSubsidy, 0),
+    buyerPays: Math.max(P - sellerDiscount - platformSubsidy, 0) + buyerShipping,
     costs: { purchaseCost, logisticsCost, totalCost },
     taxes: { importDuty, importVAT, salesVAT, inputVATCredit, totalTax },
     platformFees: {

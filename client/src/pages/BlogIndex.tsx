@@ -19,7 +19,7 @@ export default function BlogIndex() {
   return (
     <SiteShell>
       <PageMeta title={t("blog.indexTitle")} description={t("blog.indexSub")} path={blogIndexPath(lang)} lang={lang} />
-      <div className="container max-w-3xl py-10">
+      <div className="container mx-auto max-w-3xl px-4 py-10">
         <p className="text-xs uppercase tracking-[0.16em] text-primary">{t("blog.kicker")}</p>
         <h1 className="font-display text-3xl font-semibold mt-2">{t("blog.indexTitle")}</h1>
         <p className="text-muted-foreground mt-3 leading-7">{t("blog.indexSub")}</p>
