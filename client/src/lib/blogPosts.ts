@@ -107,8 +107,8 @@ const POSTS: BlogPost[] = [
         type: "ul",
         items: [
           {
-            zh: "佣金：电子和其他类目默认都按 10.70%。部分服装、箱包和服饰配件为 11.77%；如果你的类目费率不同，请在计算器里修改。",
-            en: "Commission: both electronics and other categories default to 10.70%. Some clothing, bags and fashion accessories pay 11.77%. If your category has a different rate, change it in the calculator.",
+            zh: "佣金：电子和其他类目默认都按 10.70%。成人服装、鞋、箱包和多数服饰配件为 11.77%；如果你的类目费率不同，请在计算器里修改。",
+            en: "Commission: both electronics and other categories default to 10.70%. Adult clothing, shoes, bags and most fashion accessories pay 11.77%. If your category has a different rate, change it in the calculator.",
           },
           {
             zh: "交易手续费 3.21%，基数含平台补贴。",
@@ -488,8 +488,8 @@ const POSTS: BlogPost[] = [
       {
         type: "p",
         text: {
-          zh: "旧站路径里有 /us-calculator、/uk-calculator、/de-calculator 这些页面。四个多月里每个市场只有十几次浏览，而且费率原文没留下，所以这次没有恢复。下面是六个仍在计算器里的市场，数字是 2026-12-27 核对的默认档（新加坡含 12 月 28 日生效的新表），不是该类目的全部费率。",
-          en: "The old paths included /us-calculator, /uk-calculator, /de-calculator and the rest. Each of those markets had only a handful of views over four months, and the fee sheets were not recovered, so they are not back. Below are the six markets the calculator still runs. Figures are the 27 Dec 2026 defaults (including Singapore's 28 Dec rate table), not every category.",
+          zh: "旧站路径里有 /us-calculator、/uk-calculator、/de-calculator 这些页面。四个多月里每个市场只有十几次浏览，而且费率原文没留下，所以这次没有恢复。下面是六个仍在计算器里的市场，数字是 2027-01-02 核对的默认档（新加坡含 12 月 28 日生效的新表），不是该类目的全部费率。",
+          en: "The old paths included /us-calculator, /uk-calculator, /de-calculator and the rest. Each of those markets had only a handful of views over four months, and the fee sheets were not recovered, so they are not back. Below are the six markets the calculator still runs. Figures are the 2 Jan 2027 defaults (including Singapore's 28 Dec rate table), not every category.",
         },
       },
       {

@@ -5,7 +5,8 @@
  *       以后平台调价，只需要改这个文件，不用动计算代码。
  *
  * 数据来源：TikTok Shop 各国商家学习中心（Seller Academy）+ 第三方费率汇总，核对日期见 lastUpdated。
- * 汇率来源：open.er-api.com 2026-11-29 市场中间价（已与欧洲央行 2026-11-27 数据交叉核对，差异 < 0.4%）。
+ * 汇率来源：open.er-api.com 2027-01-02 市场中间价（已与欧洲央行 2026-12-31 数据交叉核对，差异 < 0.7%）。
+ *       线上优先使用每周自动更新的汇率，这里的值只在读取不到时兜底。
  *
  * 约定：所有费率都写成小数（0.0321 = 3.21%），并且是平台公布的“含税”费率；
  *       所有金额都是本地货币。
@@ -104,11 +105,11 @@ export const COUNTRIES: Record<string, CountryConfig> = {
     nameCN: "泰国",
     currency: "THB",
     currencySymbol: "฿",
-    exchangeRateToCNY: 0.1964,
+    exchangeRateToCNY: 0.1963,
     commission: {
-      // 2026-07-05 起：电子配件、大部分其他类目 10.70%；手机/电脑/大家电等 6.42%~8.56%
+      // 2027 年 1 月新表：1,533 / 1,947 个子类目为 10.70%；手机/电脑/大家电等 6.42%~8.56%
       default: { electronics: 0.107, other: 0.107 },
-      rangeNote: "普通店约 6.42%–11.77%，大部分类目为 10.70%，部分服装、箱包和服饰配件为 11.77%（请手动修改）",
+      rangeNote: "普通店约 6.42%–11.77%，大部分类目为 10.70%，成人服装、鞋、箱包和多数服饰配件为 11.77%（请手动修改）",
     },
     transactionFee: { rate: 0.0321, includesPlatformDiscount: true },
     percentFees: [
@@ -131,7 +132,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
     vatRate: 0.07,
     vatName: "VAT",
     dutyRateRange: [0, 0.3],
-    // 跨境小包常见类目税率跨度大，默认按上限保守估算；用户应按 HS 改
+    // 2027-01-01 起快递和邮政包裹按法定税率征税、最高 30%，默认按上限保守估算；用户应按 HS 改
     defaultDutyRate: 0.3,
     newSellerBenefit: "入驻前 30 天免电商增长服务费（2026-07-16 后入驻的商家减免上限 1,000 泰铢）",
     specialFeatures: [
@@ -140,8 +141,9 @@ export const COUNTRIES: Record<string, CountryConfig> = {
       "GMV Max 广告花费超过营收 3% 的普通店，佣金可减 1.07 个百分点",
     ],
     notes: [
-      "2026-12-01（首批）/ 2027-01-01（二批）至 2027-05-31：泰国本土合规登记的小微卖家强制费用可暂时回到 2026 年初水平（合计约 11.24%–17.66%，电子类除外）；细则以卖家后台为准，本工具仍按现行标准费率估算",
-      "2026-07-05 起调整普通店和 Mall 佣金，大部分普通店类目由 8.56% 升至 10.70%",
+      "2027-01-01 起泰国对快递和国际邮政进口包裹按法定税率征收关税，最高 30%；本工具默认按 30% 估算，请按自己的类目修改",
+      "2026-12-01（首批）/ 2027-01-01（二批）至 2027-05-31：符合条件的泰国本土小微卖家销售泰国制造商品可享临时降费（强制费用合计约 11.24%–17.66%，电子类和跨境店不适用）；细则以卖家后台为准，本工具仍按现行标准费率估算",
+      "2027 年 1 月启用新版普通店佣金表（官方页面同时写有 1 月 1 日和 1 月 7 日），大部分类目为 10.70%",
       "2026-05-06 起电商增长服务费调为 6.96%（电子）/ 8.03%（其他）；近 30 天 GMV 低于 10,000 泰铢的泰国本土普通店为 6.42% / 7.49%",
       "2026-03-21 起交易手续费基数加回平台补贴，费率仍为 3.21%",
       "预售商品另收 2.14% 预售服务费（本工具未计入）",
@@ -152,7 +154,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
       { label: "交易手续费", url: "https://seller-th.tiktok.com/university/essay?knowledge_id=6837804139087618&lang=en" },
       { label: "平台基础设施费", url: "https://seller-th.tiktok.com/university/essay?knowledge_id=4832028500215569" },
     ],
-    lastUpdated: "2026-12-27",
+    lastUpdated: "2027-01-02",
   },
 
   VN: {
@@ -161,7 +163,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
     nameCN: "越南",
     currency: "VND",
     currencySymbol: "₫",
-    exchangeRateToCNY: 0.000258,
+    exchangeRateToCNY: 0.000257,
     commission: {
       // 2026-07-03 起按三级类目收取；不在类目表里的默认 14%
       default: { electronics: 0.08, other: 0.14 },
@@ -181,19 +183,20 @@ export const COUNTRIES: Record<string, CountryConfig> = {
       "个人 / 个体户卖家另被代扣 1% VAT + 0.5% 个人所得税",
     ],
     notes: [
+      "据报道，北京时间 2027-01-01 08:00 起下单的跨境企业商家订单，平台从结算款中代扣 1% 企业所得税（本工具未计入）",
       "2026-12-07 起买家责任退货的退货运费改由普通店承担 100%（Mall 店 50%），建议适当调高退货率或物流成本",
       "2026-05-09 起交易手续费由 3.21% 上调至 6%",
       "2026-10-21 起按广告投放占比从 6% 减免 0.5–1.5 个百分点，各档不叠加；本工具按 6% 估算",
       "2026-07-03 起普通店佣金按三级类目收取（原固定 5%）",
       "订单处理费 3,000 越南盾/单（2025-10-27 起）",
       "2026-10-12 起超过 10kg 的包裹另收物流服务费（本工具未计入）",
-      "部分商品 VAT 有减按 8% 的政策，请按自己的商品核实",
+      "2027-01-01 起增值税减免结束，原先适用 8% VAT 的商品恢复为 10%",
     ],
     officialDocs: [
       { label: "费用总览", url: "https://seller-vn.tiktok.com/university/essay?knowledge_id=8858869405370113" },
       { label: "交易手续费", url: "https://seller-vn.tiktok.com/university/essay?knowledge_id=753295858337537" },
     ],
-    lastUpdated: "2026-12-27",
+    lastUpdated: "2027-01-02",
   },
 
   PH: {
@@ -202,7 +205,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
     nameCN: "菲律宾",
     currency: "PHP",
     currencySymbol: "₱",
-    exchangeRateToCNY: 0.1046,
+    exchangeRateToCNY: 0.1038,
     commission: {
       // 2025-01-15 起的普通店费率表（2026 年未调整）
       default: { electronics: 0.061, other: 0.073 },
@@ -251,7 +254,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
       { label: "交易手续费", url: "https://seller-ph.tiktok.com/university/essay?knowledge_id=3161439284496130&lang=en" },
       { label: "订单处理费", url: "https://seller.tiktokglobalshop.com/university/essay?knowledge_id=6361124523788048" },
     ],
-    lastUpdated: "2026-12-27",
+    lastUpdated: "2027-01-02",
   },
 
   MY: {
@@ -260,7 +263,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
     nameCN: "马来西亚",
     currency: "MYR",
     currencySymbol: "RM",
-    exchangeRateToCNY: 1.6264,
+    exchangeRateToCNY: 1.6048,
     commission: {
       // 2026-10-31 起的新费率表（普通店）
       default: { electronics: 0.1296, other: 0.1599 },
@@ -306,7 +309,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
       { label: "交易手续费", url: "https://seller.tiktokglobalshop.com/university/essay?default_language=zh-CN&knowledge_id=6837850331580162" },
       { label: "BXP 计划", url: "https://seller-my.tiktok.com/university/essay?knowledge_id=8969995510564625&lang=en" },
     ],
-    lastUpdated: "2026-12-27",
+    lastUpdated: "2027-01-02",
   },
 
   SG: {
@@ -315,7 +318,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
     nameCN: "新加坡",
     currency: "SGD",
     currencySymbol: "S$",
-    exchangeRateToCNY: 5.1775,
+    exchangeRateToCNY: 5.1264,
     commission: {
       // 2026-12-28 起按三级类目分档：多数类目及默认标准 11.99%，BXP 8.72%（原 9.81% / 7.085%）
       default: { electronics: 0.1199, other: 0.1199 },
@@ -358,7 +361,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
       { label: "交易手续费", url: "https://seller-sg.tiktok.com/university/essay?knowledge_id=780268081530625&lang=en" },
       { label: "BXP 计划", url: "https://seller-sg.tiktok.com/university/essay?knowledge_id=2192573259400976&lang=en" },
     ],
-    lastUpdated: "2026-12-27",
+    lastUpdated: "2027-01-02",
   },
 
   ID: {
@@ -367,8 +370,7 @@ export const COUNTRIES: Record<string, CountryConfig> = {
     nameCN: "印尼",
     currency: "IDR",
     currencySymbol: "Rp",
-    // 约 1 IDR ≈ 0.000363 CNY（2026-11-29 参考）
-    exchangeRateToCNY: 0.000363,
+    exchangeRateToCNY: 0.000361,
     commission: {
       // 2026-05-18 官方公开表，未减免前：手机配件 10%，女装及多数美妆 9.25%
       default: { electronics: 0.10, other: 0.0925 },
@@ -407,14 +409,14 @@ export const COUNTRIES: Record<string, CountryConfig> = {
     officialDocs: [
       { label: "平台佣金", url: "https://seller-id.tokopedia.com/university/essay?knowledge_id=5411650459305729&lang=en" },
     ],
-    lastUpdated: "2026-12-27",
+    lastUpdated: "2027-01-02",
   },
 };
 
 export const COUNTRY_LIST = Object.values(COUNTRIES);
 
 /** 全站显示的数据核对月份（页脚、对比表标题用） */
-export const DATA_VERSION_LABEL = "2026年12月";
+export const DATA_VERSION_LABEL = "2027年1月";
 
 /**
  * 获取某国某类目的默认佣金率
